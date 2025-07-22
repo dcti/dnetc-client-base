@@ -350,7 +350,7 @@ static const char *__mangle_pauseapp_name(const char *name, int unmangle_it )
 
 #elif ((CLIENT_OS == OS_LINUX) || (CLIENT_OS == OS_ANDROID)) && \
       ((CLIENT_CPU == CPU_X86) || (CLIENT_CPU == CPU_AMD64) || \
-       (CLIENT_CPU == CPU_ARM64) || \
+       (CLIENT_CPU == CPU_ARM64) || (CLIENT_CPU == CPU_RISCV) || \
        (CLIENT_CPU == CPU_OPENCL) || (CLIENT_CPU == CPU_CUDA))
 #include <dirent.h>
 
@@ -412,7 +412,7 @@ static int __IsRunningOnBattery(void) /*returns 0=no, >0=yes, <0=err/unknown*/
     }
     #elif ((CLIENT_OS == OS_LINUX) || (CLIENT_OS == OS_ANDROID)) && \
           ((CLIENT_CPU == CPU_X86) || (CLIENT_CPU == CPU_AMD64) || \
-           (CLIENT_CPU == CPU_ARM64) || \
+           (CLIENT_CPU == CPU_ARM64) || (CLIENT_CPU == CPU_RISCV) || \
            (CLIENT_CPU == CPU_OPENCL) || (CLIENT_CPU == CPU_CUDA))
     {
       DIR *dirp = opendir("/sys/class/power_supply");

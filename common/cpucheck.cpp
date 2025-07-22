@@ -203,6 +203,7 @@ int GetNumberOfDetectedProcessors( void )
           #if (CLIENT_CPU == CPU_X86      || \
                CLIENT_CPU == CPU_AMD64    || \
                CLIENT_CPU == CPU_POWERPC  || \
+               CLIENT_CPU == CPU_RISCV    || \
                CLIENT_CPU == CPU_S390     || \
                CLIENT_CPU == CPU_S390X    || \
                CLIENT_CPU == CPU_PA_RISC  || \
@@ -2005,6 +2006,53 @@ static long __GetRawProcessorID(const char **cpuname)
 
 /* ---------------------------------------------------------------------- */
 
+#if (CLIENT_CPU == CPU_RISCV)
+/* There is no table of known cpus: the name is only shown to the user.
+   Returns 1 if there is a name, -1 == failed, -2 == not supported */
+static long __GetRawProcessorID(const char **cpuname)
+{
+  static long detectedtype = -2L;
+  static char namebuf[128];
+
+  #if (CLIENT_OS == OS_LINUX)
+  if (detectedtype == -2L)
+  {
+    /* "uarch : sifive,u74-mc", missing if the kernel doesn't know it
+       "isa   : rv64imafdc_zicntr_zicsr...", can be longer than the buffer */
+    char buffer[256], isa[32], uarch[64];
+    FILE *cpuinfo = fopen("/proc/cpuinfo", "r");
+
+    isa[0] = uarch[0] = '\0';
+    if (cpuinfo)
+    {
+      while ((!isa[0] || !uarch[0]) && fgets(buffer, sizeof(buffer), cpuinfo))
+      {
+        if (buffer[0] == '\n' && isa[0]) /* end of the first cpu */
+          break;
+        sscanf(buffer, "isa : %31[^_ \t\r\n]", isa); /* without the long extensions */
+        sscanf(buffer, "uarch : %63[^\r\n]", uarch);
+      }
+      fclose(cpuinfo);
+    }
+
+    detectedtype = 1;
+    if (uarch[0] && isa[0])
+      snprintf(namebuf, sizeof(namebuf), "%s (%s)", uarch, isa);
+    else if (uarch[0] || isa[0])
+      snprintf(namebuf, sizeof(namebuf), "%s", uarch[0] ? uarch : isa);
+    else
+      detectedtype = -1L;
+  }
+  #endif
+
+  if (cpuname)
+    *cpuname = namebuf;
+  return detectedtype;
+}
+#endif
+
+/* ---------------------------------------------------------------------- */
+
 #if (CLIENT_CPU == CPU_SPARC)
 static long __GetRawProcessorID(const char **cpuname)
 {
@@ -2448,7 +2496,7 @@ long GetProcessorType(int quietly, int device)
       (CLIENT_CPU == CPU_CELLBE)  || (CLIENT_CPU == CPU_X86)   || \
       (CLIENT_CPU == CPU_AMD64)   || (CLIENT_CPU == CPU_MIPS)  || \
       (CLIENT_CPU == CPU_SPARC)   || (CLIENT_CPU == CPU_ARM)   || \
-      (CLIENT_CPU == CPU_ARM64)   || \
+      (CLIENT_CPU == CPU_ARM64)   || (CLIENT_CPU == CPU_RISCV) || \
       (CLIENT_CPU == CPU_CUDA)    || (CLIENT_CPU == CPU_ATI_STREAM) || \
       (CLIENT_CPU == CPU_OPENCL)
   {
@@ -2810,7 +2858,7 @@ void GetProcessorInformationStrings( int device, const char ** scpuid, const cha
     (CLIENT_CPU == CPU_CELLBE)  || (CLIENT_CPU == CPU_X86)   || \
     (CLIENT_CPU == CPU_AMD64)   || (CLIENT_CPU == CPU_MIPS)  || \
     (CLIENT_CPU == CPU_SPARC)   || (CLIENT_CPU == CPU_ARM)   || \
-    (CLIENT_CPU == CPU_ARM64)   || \
+    (CLIENT_CPU == CPU_ARM64)   || (CLIENT_CPU == CPU_RISCV) || \
     (CLIENT_CPU == CPU_CUDA)    || (CLIENT_CPU == CPU_ATI_STREAM) || (CLIENT_CPU == CPU_OPENCL)
   #if (CLIENT_CPU == CPU_CUDA) || (CLIENT_CPU == CPU_ATI_STREAM) || (CLIENT_CPU == CPU_OPENCL)
   long rawid = __GetRawProcessorID(device, &cpuid_s);
@@ -2912,6 +2960,8 @@ void GetProcessorInformationStrings( int device, const char ** scpuid, const cha
 
   #elif (CLIENT_CPU == CPU_POWERPC) || (CLIENT_CPU == CPU_CELLBE)
     sprintf(namebuf, "%08lX\n\tname: %s", rawid, cpuid_s );
+  #elif (CLIENT_CPU == CPU_RISCV)
+    snprintf(namebuf, sizeof(namebuf), "%s", cpuid_s ); /* no id, only a name */
   #else
     sprintf(namebuf, "%ld\n\tname: %s", rawid, cpuid_s );
   #endif
