@@ -158,7 +158,7 @@ add_sources() # $1=os, $2=arch, $3=custom
   # so that speed sensitive stuff can remain together at the 'bottom'
   if [ "$1" = "freebsd" -o "$1" = "netbsd" -o "$1" = "openbsd" \
     -o "$1" = "bsdos"   -o "$1" = "os2"    -o "$1" = "amigaos" \
-    -o "$1-$3" = "macosx-" -o "$1-$3" = "linux-" -o "$1" = "uclibc" \
+    -o "$1-$3" = "macosx-" -o "$1-$3" = "linux-" -o "$1" = "uclibc" -o "$1" = "android" \
     -o "$1" = "digital-unix" -o "$1" = "morphos" -o "$1" = "dragonfly" ]; then
     COMMON_SRCS="common/lurk.cpp ${COMMON_SRCS}"
     TARGET_CCFLAGS="$TARGET_CCFLAGS -DLURK"
@@ -1790,6 +1790,19 @@ case "$1" in
         TARGET_DOCFILES="docs/readme._ix"   #platform specific docfile
         TARGET_TARBALL="linux-arm-eabi"
         add_sources "linux" "arm" "elf"
+        ;;
+
+    *android-arm64)             # NDK clang, static
+        TARGET_CC="aarch64-linux-android30-clang++"
+        TARGET_AS="aarch64-linux-android30-clang -c"
+        TARGET_CCFLAGS="$OPTS_CLANGCC -std=gnu++14 -DANDROID -DHAVE_POSIX_THREADS"
+        TARGET_LDFLAGS="$TARGET_LDFLAGS -static"
+        TARGET_LIBS=""
+        TARGET_STRIP="llvm-strip"
+        TARGET_TARBALL="android-arm64"
+        TARGET_DOCFILES="docs/readme._ix"
+        TARGET_IS_CROSSCOMPILE="1"
+        add_sources "android" "arm64"
         ;;
 
     *linux-arm64)               # [mikereed ertyu]
