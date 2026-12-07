@@ -521,6 +521,7 @@ static int ClientMain( int argc, char *argv[] )
                     InitializeCoProcessorsOnce(client);  /* Approach #2 - see comment above */
                     TRACE_OUT((+1,"modereqrun\n"));
                     ModeReqRun( client );
+                    retcode = ModeReqExitCode();
                     TRACE_OUT((-1,"modereqrun\n"));
                     restart = 0; /* *never* restart when doing modes */
                   }

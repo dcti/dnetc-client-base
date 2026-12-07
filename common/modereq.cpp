@@ -44,7 +44,8 @@ static struct
   unsigned long test_projbits;
   unsigned long stress_projbits;
   int cmdline_config; /* user passed --config opt, so don't do tty check */
-} modereq = {0,0,(const char *)0,(const char *)0,(const char *)0,0,0,0,0};
+  int exitcode; /* see ModeReqExitCode() */
+} modereq = {0,0,(const char *)0,(const char *)0,(const char *)0,0,0,0,0,0};
 
 /* --------------------------------------------------------------- */
 
@@ -159,6 +160,13 @@ int ModeReqIsRunning(void)
 
 /* --------------------------------------------------------------- */
 
+int ModeReqExitCode(void)
+{
+  return modereq.exitcode;
+}
+
+/* --------------------------------------------------------------- */
+
 int ModeReqRun(Client *client)
 {
   int retval = 0;
@@ -169,7 +177,12 @@ int ModeReqRun(Client *client)
   if ((modereq.reqbits & MODEREQ_NEEDS_CPU_MASK) != 0)
   {
     if (GetNumberOfDetectedProcessors() == 0)  // -1 is OK when OS doesn't support detection
+    {
+      // no device, so nothing can be tested
+      if ((modereq.reqbits & (MODEREQ_TEST_MASK | MODEREQ_STRESS_MASK)) != 0)
+        modereq.exitcode = 11;
       return 0;
+    }
   }
 
   if (++modereq.isrunning == 1)
@@ -327,6 +340,8 @@ int ModeReqRun(Client *client)
             }
           }
         } while (!testfailed && modereq.test_projbits);
+        if (testfailed)
+          modereq.exitcode = 10;
         retval |= (MODEREQ_TEST|MODEREQ_TEST_ALLCORE);
         modereq.reqbits &= ~(MODEREQ_TEST|MODEREQ_TEST_ALLCORE);
       }
@@ -368,6 +383,8 @@ int ModeReqRun(Client *client)
             }
           }
         } while (!testfailed && modereq.stress_projbits);
+        if (testfailed)
+          modereq.exitcode = 10;
         retval |= (MODEREQ_STRESS|MODEREQ_STRESS_ALLCORE);
         modereq.reqbits &= ~(MODEREQ_STRESS|MODEREQ_STRESS_ALLCORE);
       }
