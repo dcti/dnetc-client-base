@@ -415,12 +415,21 @@ void Go_mt( void * parm )
     }
     else if (!ProblemIsInitialized(thisprob))
     {
-      thrparams->refillneeded = 1;
       // sleep to avoid busy-waiting for new work to arrive (bug #3618)
       // especially since the client does not exit if it has run out of work
       // __cruncher_yield__(thrparams) is not enough and also this needs to
       // be done independently of the thrparams->realthread setting
-      __cruncher_sleep__(thrparams);
+      if (thrparams->refillneeded)
+      {
+        // wait for main thread
+        NonPolledUSleep(10000);
+      }
+      else
+      {
+        // no work available
+        thrparams->refillneeded = 1;
+        __cruncher_sleep__(thrparams);
+      }
     }
     else
     {
