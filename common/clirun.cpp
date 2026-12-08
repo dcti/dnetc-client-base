@@ -415,12 +415,21 @@ void Go_mt( void * parm )
     }
     else if (!ProblemIsInitialized(thisprob))
     {
-      thrparams->refillneeded = 1;
       // sleep to avoid busy-waiting for new work to arrive (bug #3618)
       // especially since the client does not exit if it has run out of work
       // __cruncher_yield__(thrparams) is not enough and also this needs to
       // be done independently of the thrparams->realthread setting
-      __cruncher_sleep__(thrparams);
+      if (thrparams->refillneeded)
+      {
+        // wait for main thread
+        NonPolledUSleep(10000);
+      }
+      else
+      {
+        // no work available
+        thrparams->refillneeded = 1;
+        __cruncher_sleep__(thrparams);
+      }
     }
     else
     {
@@ -1327,6 +1336,38 @@ static int __CheckClearIfRefillNeeded(struct thread_param_block *thrparam,
   return refillneeded;
 }
 
+// sleep up to one second, GPU clients wake up to refill crunchers
+static void __MainLoopSleep(struct thread_param_block *thread_data_table)
+{
+  #if (CLIENT_CPU == CPU_CUDA) || (CLIENT_CPU == CPU_ATI_STREAM) || (CLIENT_CPU == CPU_OPENCL)
+  struct timeval start;
+  struct timeval now;
+  struct timeval diff;
+
+  // no clock: plain one second sleep
+  if (CliGetMonotonicClock(&start) != 0)
+  {
+    sleep(1);
+    return;
+  }
+  do
+  {
+    usleep(10000);
+    // a cruncher needs work
+    if (__CheckClearIfRefillNeeded(thread_data_table,0))
+      break;
+    // no clock
+    if (CliGetMonotonicClock(&now) != 0)
+      break;
+    CliTimerDiff(&diff, &start, &now);
+    // until one second has passed
+  } while (diff.tv_sec < 1);
+  #else
+  DNETC_UNUSED_PARAM(thread_data_table);
+  sleep(1);
+  #endif
+}
+
 #if defined(DYN_TIMESLICE_SHOWME)
 static void __dyn_timeslice_showme(struct thread_param_block *thrparam)
 {
@@ -1784,7 +1825,7 @@ int ClientRun( Client *client )
             && ModeReqIsSet(-1)==0)
       {
         ClientEventSyncPost(CLIEVENT_CLIENT_RUNIDLE, &i, sizeof(i));
-        sleep(1);
+        __MainLoopSleep(thread_data_table);
         #if defined(DYN_TIMESLICE_SHOWME)
         __dyn_timeslice_showme(thread_data_table);
         #endif
