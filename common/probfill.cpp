@@ -41,8 +41,8 @@
 // (+>=3 lines for every load+save cycle), so we suppress/combine individual
 // load/save messages if the 'load_problem_count' exceeds COMBINEMSG_THRESHOLD
 // into a single line 'Loaded|Saved n RC5|DES packets from|to filename'.
-#define COMBINEMSG_THRESHOLD 8 // anything above this and we don't show
-                               // individual load/save messages
+#define COMBINEMSG_THRESHOLD 32 // anything above this and we don't show
+                                // individual load/save messages
 // =======================================================================
 
 int SetProblemLoaderFlags( const char *loaderflags_map )
