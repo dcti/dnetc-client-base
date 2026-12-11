@@ -2922,7 +2922,7 @@ void GetProcessorInformationStrings( int device, const char ** scpuid, const cha
 
   #if defined(CLIENT_SUPPORTS_SMP)
   {
-    maxcpu_s = "512"; /* just some arbitrary number */
+    maxcpu_s = "1024"; /* just some arbitrary number */
     #if (CLIENT_OS == OS_RISCOS) && defined(HAVE_X86_CARD_SUPPORT)
     if (GetNumberOfDetectedProcessors() > 1)
       maxcpu_s = 2; /* thread 0 is ARM, thread 1 is x86 */
