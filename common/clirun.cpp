@@ -1373,7 +1373,7 @@ static int GetMaxCrunchersPermitted( void )
   if (GetNumberOfDetectedProcessors() > 1)
     return 2; /* thread 0 is ARM, thread 1 is x86 */
 #endif
-  return ( 512 ); /* just some arbitrary number */
+  return ( 1024 ); /* just some arbitrary number */
 }
 
 /* ---------------------------------------------------------------------- */
