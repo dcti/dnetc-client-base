@@ -15,6 +15,8 @@
 #ifndef __CLICDATA_H__
 #define __CLICDATA_H__
 
+#include "cputypes.h" /* ui64 */
+
 // return 0 if contestID is invalid, non-zero if valid.
 int CliIsContestIDValid(int contestID);
 
@@ -53,14 +55,14 @@ const char *CliGetContestNameFromID(int contestid);
 // Return a usable contest unit name, returns "???" if bad id.
 const char *CliGetContestUnitFromID(int contestid);
 
-// returns the expected time to complete a work unit, in seconds
+// returns the expected time to complete a work unit, in microseconds
 // if force is true, then a microbenchmark will be done to get the
 // rate if no work on this contest has been completed yet.
-int CliGetContestWorkUnitSpeed( Client *client, int contestid, int do_force, int *was_forced );
+ui64 CliGetContestWorkUnitSpeed( Client *client, int contestid, int do_force, int *was_forced );
 
 // sets a possible new value for best time; returns true
 // if this speed was a new record
-int CliSetContestWorkUnitSpeed( int contestid, unsigned int sec);
+int CliSetContestWorkUnitSpeed( int contestid, ui64 usec);
 
 // Reset static variables
 void CliResetStaticVars(void);
