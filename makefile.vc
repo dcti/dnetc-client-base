@@ -52,7 +52,7 @@ ZIPSUFFIX = win64-amd64
 # The RC5-72 cores are built with LLVM clang (.S) and clang-cl (.cpp), the
 # rest with MSVC. Set CLANG and CLANG_CL if they are not on the PATH.
 HAVE_OGR_CORES = 0
-OPTS_CC_CPU =
+OPTS_CC_CPU = /volatile:ms
 OPTS_M_PLAT = ARM64
 CHIPSRCPATH = plat
 ZIPSUFFIX = win64-arm64
