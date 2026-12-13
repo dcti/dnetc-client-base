@@ -60,6 +60,10 @@ int ModeReqIsProjectLimited(int mode, unsigned int contest_i);
 /* returns !0 if ModeReqRun(Client *) is currently running */
 extern int ModeReqIsRunning(void);
 
+/* exit code of -test/-stress: 0 passed, 10 failed or stopped,
+   11 no device */
+extern int ModeReqExitCode(void);
+
 /* set an optional argument * for a mode. The mode must support it */
 extern int ModeReqSetArg( int mode, const void *arg );
 
