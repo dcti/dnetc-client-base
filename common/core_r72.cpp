@@ -712,21 +712,6 @@ int selcoreGetPreselectedCoreForProject_rc572(int device)
     cindex = 1; // now we use ansi-2pipe
   #elif (CLIENT_CPU == CPU_CUDA)
     cindex = 0; // 1-pipe 64-threads
-  #elif (CLIENT_CPU == CPU_OPENCL)
-    switch (detected_type)
-    {
-      case 9:               //Tahiti
-      case 10:              //Pitcairn
-        cindex = 1;
-        break;
-      case 12:              //Cayman
-      case 13:              //Barts
-      case 14:              //Cypress
-      case 15:              //Juniper
-      case 16:              //Redwood
-        cindex = 3;
-        break;
-    }
   #elif (CLIENT_CPU == CPU_ATI_STREAM)
     switch (detected_type)
     {
