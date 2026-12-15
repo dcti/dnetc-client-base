@@ -66,7 +66,7 @@ static int __count_projects_having_flag (u32 flag)
 
 #if 0
 /* one column per contest, max 3 contests */
-static int __enumcorenames_wide(const char **corenames,
+static int __enumcorenames_wide(const char **corenames, const int *corenums,
                                 int idx, void *)
 {
   char scrline[80];
@@ -159,8 +159,8 @@ static int __enumcorenames_wide(const char **corenames,
       {
         char xxx[4+32]; char iname[8];
         strcpy(iname,"n/a");
-        if (selcoreValidateCoreIndex(cont_i,idx) == idx)
-          sprintf(iname, "%3d", idx);
+        if (selcoreValidateCoreIndex(cont_i,corenums[cont_i]) == corenums[cont_i])
+          snprintf(iname, sizeof(iname), "%3d", corenums[cont_i]);
         i = sprintf(xxx,"%s) %-29.29s", iname, corenames[cont_i] );
         if (i > colwidth)
           i = colwidth;
