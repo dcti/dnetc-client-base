@@ -39,7 +39,7 @@ static struct contestInfo
   struct { u32 hi, lo; } IterDone, TotalIterDone;
   struct timeval TimeDone;
   unsigned int UnitsDone;
-  unsigned int BestTime;  /* in seconds */
+  ui64 BestTime;  /* in microseconds */
   int BestTimeWasForced;
 } conStats[] = {  { /*"RC5",    "keys", */ RC5,     1, 0, {0,0}, {0,0}, {0,0}, 0, 0, 0 },
                   { /*"DES",    "keys", */ DES,     2, 0, {0,0}, {0,0}, {0,0}, 0, 0, 0 },
@@ -108,10 +108,10 @@ int CliGetContestIDFromName( char *name )
 
 // ---------------------------------------------------------------------------
 
-// returns the expected time to complete a work unit, in seconds
+// returns the expected time to complete a work unit, in microseconds
 // if force is true, then a microbenchmark will be done to get the
 // rate if no work on this contest has been completed yet.
-int CliGetContestWorkUnitSpeed( Client *client, int contestid, int force, int *was_forced)
+ui64 CliGetContestWorkUnitSpeed( Client *client, int contestid, int force, int *was_forced)
 {
   TRACE_OUT((+1, "CliGetContestWorkUnitSpeed project=%d force=%d\n", contestid, force));
   struct contestInfo *conInfo =
@@ -144,7 +144,7 @@ int CliGetContestWorkUnitSpeed( Client *client, int contestid, int force, int *w
     }
     if (was_forced) /* ever (besttime was via benchmark) */
       *was_forced = conInfo->BestTimeWasForced;
-    TRACE_OUT((-1, "CliGetContestWorkUnitSpeed => %d\n", conInfo->BestTime));
+    TRACE_OUT((-1, "CliGetContestWorkUnitSpeed => %d\n", (int)conInfo->BestTime));
     return conInfo->BestTime;
   }
   TRACE_OUT((-1, "CliGetContestWorkUnitSpeed => 0\n"));
@@ -157,15 +157,15 @@ int CliGetContestWorkUnitSpeed( Client *client, int contestid, int force, int *w
 // XXX we only call this function once, from problem.cpp line 2362
 //     and we don't check it's return value.  should we convert this
 //     to void, or handle a failed call in problem.cpp, or what?
-int CliSetContestWorkUnitSpeed( int contestid, unsigned int sec)
+int CliSetContestWorkUnitSpeed( int contestid, ui64 usec)
 {
   struct contestInfo *conInfo =
                        __internalCliGetContestInfoVectorForID( contestid );
-  if (conInfo && sec)
+  if (conInfo && usec)
   {
-    if ((conInfo->BestTime == 0) || (conInfo->BestTime > sec))
+    if ((conInfo->BestTime == 0) || (conInfo->BestTime > usec))
     {
-      conInfo->BestTime = sec;
+      conInfo->BestTime = usec;
       return 1; /* success */
     }
   }  

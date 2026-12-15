@@ -84,7 +84,8 @@ static unsigned int __get_thresh_secs(Client *client, int contestid,
                                       unsigned int *numcrunchersP)
 {
   TRACE_OUT((+1, "__get_thresh_secs project=%d force=%d stats_units=%d\n", contestid, force, stats_units));
-  int was_forced; unsigned int sec;
+  int was_forced; unsigned int sec = 0;
+  ui64 usec;
 
   /* somebody keeps freaking playing with client->numcpu dependancy */
   /* is it so difficult to understand that some users explictely specify */
@@ -94,9 +95,9 @@ static unsigned int __get_thresh_secs(Client *client, int contestid,
   // get the speed - careful!: if CliGetContestWorkUnitSpeed
   // uses benchmark (was_forced) to get the speed, then the speed is
   // per-cpu, not per-cruncher. Otherwise, its per-cruncher.
-  sec = CliGetContestWorkUnitSpeed(client, contestid, force, &was_forced);
+  usec = CliGetContestWorkUnitSpeed(client, contestid, force, &was_forced);
 
-  if (sec != 0) /* we have a rate */
+  if (usec != 0) /* we have a rate */
   {
     unsigned int divx, numcrunchers, numprocs;
     __get_num_c_and_p( client, contestid, &numcrunchers, &numprocs );
@@ -111,9 +112,9 @@ static unsigned int __get_thresh_secs(Client *client, int contestid,
       divx = numcrunchers;
 
     if (stats_units) /* get projected time to completion */
-      sec = (stats_units * sec) / (divx * 100); /* statsunits=workunits*100 */
+      sec = (unsigned int)(((ui64)stats_units * usec) / ((ui64)divx * 100 * 1000000)); /* statsunits=workunits*100 */
     else             /* get number of stats units per day */
-      sec = (100 * 24 * 3600 * divx) / sec;
+      sec = (unsigned int)(((ui64)100 * 24 * 3600 * 1000000 * divx) / usec);
   }
   TRACE_OUT((-1, "__get_thresh_secs => %d\n", sec));
   return sec;
@@ -231,7 +232,7 @@ unsigned int ClientGetInThreshold(Client *client,
     secs = __get_thresh_secs(client, contestid, force, 0, &numcrunchers );
 
     if (secs) /* number of stats units per 24 hour period */
-      timethresh = 1 + (client->timethreshold[contestid] * secs / 24);
+      timethresh = 1 + (unsigned int)(((ui64)secs * client->timethreshold[contestid]) / 24);
     if (timethresh > bufthresh)
       bufthresh = timethresh;
     TRACE_OUT((0, "timethresh = %d   bufthresh = %d\n", timethresh, bufthresh));
