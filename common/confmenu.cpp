@@ -161,7 +161,7 @@ static int __enumcorenames_wide(const char **corenames, const int *corenums,
         strcpy(iname,"n/a");
         if (selcoreValidateCoreIndex(cont_i,corenums[cont_i]) == corenums[cont_i])
           snprintf(iname, sizeof(iname), "%3d", corenums[cont_i]);
-        i = sprintf(xxx,"%s) %-29.29s", iname, corenames[cont_i] );
+        i = snprintf(xxx,sizeof(xxx),"%s) %-29.29s", iname, corenames[cont_i] );
         if (i > colwidth)
           i = colwidth;
         strncpy( &scrline[nextpos], xxx, i );
