@@ -557,7 +557,7 @@ struct optionstruct conf_options[CONF_OPTION_COUNT] = {
   "Under RISC OS, processor 1 is the ARM, and processor 2 is an x86 processor\n"
   "card, if fitted.\n"
 #endif
-  /*) */,CONF_MENU_PERF,CONF_TYPE_INT,NULL,NULL,-1,128,NULL,NULL
+  /*) */,CONF_MENU_PERF,CONF_TYPE_INT,NULL,NULL,-1,1024,NULL,NULL
 },
 { 
   CONF_DEVICENUM               , /* CONF_MENU_PERF */
