@@ -30,14 +30,11 @@
 /* ======================================================================== */
 
 
-const char **corenames_for_contest( unsigned int cont_i )
+/* OGR only, RC5-72 cores have an ID and are not just a list of names */
+static const char **corenames_for_contest( unsigned int cont_i )
 {
   switch (cont_i)
     {
-#ifdef HAVE_RC5_72_CORES
-    case RC5_72:
-      return corenames_for_contest_rc572();
-#endif
 #ifdef HAVE_OGR_CORES
     case OGR_NG:
       return corenames_for_contest_ogr_ng();
@@ -54,7 +51,7 @@ const char **corenames_for_contest( unsigned int cont_i )
 /* -------------------------------------------------------------------- */
 
 /* 
-** Apply substition according to the same rules enforced by
+** Apply substitution according to the same rules enforced by
 ** selcoreSelectCore() [ie, return the cindex of the core actually used
 ** after applying appropriate OS/architecture/#define limitations to
 ** ensure the client doesn't crash]
@@ -65,9 +62,9 @@ const char **corenames_for_contest( unsigned int cont_i )
 ** available in a particular client/build/environment, this function maps 
 ** between the ones that aren't available to the next best ones that are.
 **
-** Note that we intentionally don't do very intensive validation here. Thats
+** Note that we intentionally don't do very intensive validation here. That's
 ** selcoreGetSelectedCoreForContest()'s job when the user chooses to let
-** the client auto-select. If the user has explicitely specified a core #, 
+** the client auto-select. If the user has explicitly specified a core #, 
 ** they have to live with the possibility that the choice will at some point
 ** no longer be optimal.
 */
@@ -96,7 +93,12 @@ static int apply_selcore_substitution_rules(unsigned int contestid, int cindex, 
 
 unsigned int corecount_for_contest( unsigned int cont_i )
 {
-  const char **cnames = corenames_for_contest( cont_i );
+  const char **cnames;
+#ifdef HAVE_RC5_72_CORES
+  if (cont_i == RC5_72)
+    return corecount_for_contest_rc572();
+#endif
+  cnames = corenames_for_contest( cont_i );
   if (cnames != NULL)
   {
     unsigned int count_i = 0;
@@ -105,6 +107,42 @@ unsigned int corecount_for_contest( unsigned int cont_i )
     return count_i;
   }
   return 0;
+}
+
+/* -------------------------------------------------------------------- */
+
+int selcoreGetCoreFromPos( unsigned int cont_i, unsigned int pos )
+{
+  if (pos >= corecount_for_contest( cont_i ))
+    return -1;
+#ifdef HAVE_RC5_72_CORES
+  if (cont_i == RC5_72)
+    return coreid_for_contest_rc572( pos );
+#endif
+  return (int)pos;
+}
+
+int selcoreGetPosFromCore( unsigned int cont_i, int corenum )
+{
+  if (corenum >= 0)
+  {
+    unsigned int pos, corecount = corecount_for_contest( cont_i );
+    for (pos = 0; pos < corecount; pos++)
+    {
+      if (selcoreGetCoreFromPos( cont_i, pos ) == corenum)
+        return (int)pos;
+    }
+  }
+  return -1;
+}
+
+static const char *__corename_from_pos( unsigned int cont_i, unsigned int pos )
+{
+#ifdef HAVE_RC5_72_CORES
+  if (cont_i == RC5_72)
+    return corename_for_contest_rc572( pos );
+#endif
+  return (corenames_for_contest( cont_i ))[pos];
 }
 
 /* -------------------------------------------------------------------- */
@@ -133,30 +171,33 @@ unsigned int nominal_rate_for_contest( unsigned int cont_i)
 /* ===================================================================== */
 
 void selcoreEnumerateWide( int (*enumcoresproc)(
-                            const char **corenames, int idx, void *udata ),
+                            const char **corenames, const int *corenums,
+                            int pos, void *udata ),
                        void *userdata )
 {
   if (enumcoresproc)
   {
-    unsigned int corenum;
-    for (corenum = 0;;corenum++)
+    unsigned int pos;
+    for (pos = 0;;pos++)
     {
       const char *carray[CONTEST_COUNT];
+      int narray[CONTEST_COUNT];
       int have_one = 0;
       unsigned int cont_i;
       for (cont_i = 0; cont_i < CONTEST_COUNT;cont_i++)
       {
         carray[cont_i] = (const char *)0;
-        if (corenum < corecount_for_contest( cont_i ))
+        narray[cont_i] = -1;
+        if (pos < corecount_for_contest( cont_i ))
         {
-          const char **names = corenames_for_contest( cont_i );
-          carray[cont_i] = names[corenum];
+          carray[cont_i] = __corename_from_pos( cont_i, pos );
+          narray[cont_i] = selcoreGetCoreFromPos( cont_i, pos );
           have_one++;
         }
       }
       if (!have_one)
         break;
-      if (! ((*enumcoresproc)( &carray[0], (int)corenum, userdata )) )
+      if (! ((*enumcoresproc)( &carray[0], &narray[0], (int)pos, userdata )) )
         break;
     }
   }
@@ -166,7 +207,7 @@ void selcoreEnumerateWide( int (*enumcoresproc)(
 /* ---------------------------------------------------------------------- */
 
 void selcoreEnumerate( int (*enumcoresproc)(unsigned int cont, 
-                            const char *corename, int idx, void *udata, Client *client ),
+                            const char *corename, int corenum, void *udata, Client *client ),
                        void *userdata, Client *client )
 {
   if (enumcoresproc)
@@ -175,15 +216,11 @@ void selcoreEnumerate( int (*enumcoresproc)(unsigned int cont,
     unsigned int cont_i;
     for (cont_i = 0; !stoploop && cont_i < CONTEST_COUNT; cont_i++)
     {
-      unsigned int corecount = corecount_for_contest( cont_i );
-      if (corecount)
-      {
-        unsigned int coreindex;
-        const char **corenames = corenames_for_contest(cont_i);
-        for (coreindex = 0; !stoploop && coreindex < corecount; coreindex++)
-          stoploop = (! ((*enumcoresproc)(cont_i, 
-                      corenames[coreindex], (int)coreindex, userdata, client )) );
-      }
+      unsigned int pos, corecount = corecount_for_contest( cont_i );
+      for (pos = 0; !stoploop && pos < corecount; pos++)
+        stoploop = (! ((*enumcoresproc)(cont_i, 
+                    __corename_from_pos( cont_i, pos ),
+                    selcoreGetCoreFromPos( cont_i, pos ), userdata, client )) );
     }
   }
   return;
@@ -191,27 +228,25 @@ void selcoreEnumerate( int (*enumcoresproc)(unsigned int cont,
 
 /* --------------------------------------------------------------------- */
 
-int selcoreValidateCoreIndex( unsigned int cont_i, int idx, Client *client )
+int selcoreValidateCoreIndex( unsigned int cont_i, int corenum, Client *client )
 {
-  if (idx >= 0 && idx < ((int)corecount_for_contest( cont_i )))
+  if (selcoreGetPosFromCore( cont_i, corenum ) >= 0)
   {
     int device = hackGetUsedDeviceIndex(client, 0); // FIXME: without -devicenum, validates against GPU0
 
-    if (idx == apply_selcore_substitution_rules(cont_i, idx, device))
-      return idx;
+    if (corenum == apply_selcore_substitution_rules(cont_i, corenum, device))
+      return corenum;
   }
   return -1;
 }
 
 /* --------------------------------------------------------------------- */
 
-const char *selcoreGetDisplayName( unsigned int cont_i, int idx )
+const char *selcoreGetDisplayName( unsigned int cont_i, int corenum )
 {
-  if (idx >= 0 && idx < ((int)corecount_for_contest( cont_i )))
-  {
-     const char **names = corenames_for_contest( cont_i );
-     return names[idx];
-  }
+  int pos = selcoreGetPosFromCore( cont_i, corenum );
+  if (pos >= 0)
+    return __corename_from_pos( cont_i, (unsigned int)pos );
   return "";
 }
 
@@ -221,6 +256,7 @@ static struct
 {
   int user_cputype[CONTEST_COUNT]; /* what the user has in the ini */
   int corenum[CONTEST_COUNT]; /* what we map it to */
+  int unknown[CONTEST_COUNT]; /* core # in the ini that we don't have, or -1 */
 } selcorestatics;
 static int selcore_initlev = -1; /* not initialized yet */
 
@@ -306,6 +342,7 @@ int InitializeCoreTable( int *coretypes ) /* ClientMain calls this */
     {
       selcorestatics.user_cputype[cont_i] = -1;
       selcorestatics.corenum[cont_i] = -1;
+      selcorestatics.unknown[cont_i] = -1;
     }
   }
   if (coretypes)
@@ -313,11 +350,19 @@ int InitializeCoreTable( int *coretypes ) /* ClientMain calls this */
     for (cont_i = 0; cont_i < CONTEST_COUNT; cont_i++)
     {
       int idx = 0;
+      selcorestatics.unknown[cont_i] = -1;
       if (corecount_for_contest( cont_i ) > 0)
       {
         idx = coretypes[cont_i];
-        if (idx < 0 || idx >= ((int)corecount_for_contest( cont_i )))
+        if (selcoreGetPosFromCore( cont_i, idx ) < 0)
+        {
+          /* Core of another client, or an old number from before there were
+             unique core IDs. We can't know what the user wanted, so use
+             auto-select. It's too early to print anything here. */
+          if (idx >= 0)
+            selcorestatics.unknown[cont_i] = idx;
           idx = -1;
+        }
       }
       if (first_time || idx != selcorestatics.user_cputype[cont_i])
         selcorestatics.corenum[cont_i] = -1; /* got change */
@@ -344,14 +389,17 @@ static long __bench_or_test( Client *client, int which,
     /* save current state */
     int user_cputype = selcorestatics.user_cputype[cont_i];
     int corenum = selcorestatics.corenum[cont_i];
-    int coreidx, corecount = corecount_for_contest( cont_i );
+    int unknown = selcorestatics.unknown[cont_i];
+    int pos, corecount = corecount_for_contest( cont_i );
     int fastest = -1;
     int hardcoded = selcoreGetPreselectedCoreForProject(cont_i, device);
     u32 bestrate_hi = 0, bestrate_lo = 0, refrate_hi = 0, refrate_lo = 0;
 
     rc = 0; /* assume nothing done */
-    for (coreidx = 0; coreidx < corecount; coreidx++)
+    selcorestatics.unknown[cont_i] = -1; /* the .ini setting isn't used here */
+    for (pos = 0; pos < corecount; pos++)
     {
+      int coreidx = selcoreGetCoreFromPos( cont_i, pos );
       /* only bench/test cores that won't be automatically substituted */
       if (apply_selcore_substitution_rules(cont_i, coreidx, device) == coreidx)
       {
@@ -359,10 +407,10 @@ static long __bench_or_test( Client *client, int which,
             selcorestatics.user_cputype[cont_i] = coreidx; /* as if user set it */
         else
         {
-          if( in_corenum < corecount )
+          if( selcoreGetPosFromCore( cont_i, in_corenum ) >= 0 )
           {
             selcorestatics.user_cputype[cont_i] = in_corenum;
-            coreidx = corecount;
+            pos = corecount; /* only this one */
           }
           else  /* invalid core selection, test them all */
           {
@@ -404,10 +452,11 @@ static long __bench_or_test( Client *client, int which,
         }
         #endif
       }
-    } /* for (coreidx = 0; coreidx < corecount; coreidx++) */
+    } /* for (pos = 0; pos < corecount; pos++) */
 
     selcorestatics.user_cputype[cont_i] = user_cputype;
     selcorestatics.corenum[cont_i] = corenum;
+    selcorestatics.unknown[cont_i] = unknown;
 
     /* Summarize the results if multiple cores have been benchmarked (#4108) */
 #if (CLIENT_CPU != CPU_CELLBE)
@@ -499,7 +548,14 @@ int selcoreGetPreselectedCoreForProject(unsigned int projectid, int device)
     {
 #ifdef HAVE_RC5_72_CORES
     case RC5_72:
-      return selcoreGetPreselectedCoreForProject_rc572(device);
+      {
+        /* not every client has every core: if the best one for this cpu
+           isn't compiled in, let the micro-bench find the next best */
+        int corenum = selcoreGetPreselectedCoreForProject_rc572(device);
+        if (selcoreGetPosFromCore(projectid, corenum) < 0)
+          corenum = -1;
+        return corenum;
+      }
 #endif
 #ifdef HAVE_OGR_CORES
     case OGR_NG:
@@ -534,7 +590,7 @@ int selcoreGetSelectedCoreForContest( Client *client, unsigned int contestid )
     return -1;                             /* hasn't been called */
 
   if (corecount_for_contest(contestid) == 1) /* only one core? */
-    return 0;
+    return selcoreGetCoreFromPos(contestid, 0);
   if (selcorestatics.corenum[contestid] >= 0) /* already selected one? */
     return selcorestatics.corenum[contestid];
 
@@ -555,6 +611,14 @@ int selcoreGetSelectedCoreForContest( Client *client, unsigned int contestid )
       detected_type = -1;
   }
 
+  if (selcorestatics.unknown[contestid] >= 0)
+  {
+    Log("%s: configured core #%d doesn't exist\n"
+        "     in this client. Using auto-select instead.\n",
+        contname, selcorestatics.unknown[contestid]);
+    selcorestatics.unknown[contestid] = -1; /* say it once */
+  }
+
   selcorestatics.corenum[contestid] = selcorestatics.user_cputype[contestid];
   if (selcorestatics.corenum[contestid] < 0)
     selcorestatics.corenum[contestid] = selcoreGetPreselectedCoreForProject(contestid, device);
@@ -568,14 +632,15 @@ int selcoreGetSelectedCoreForContest( Client *client, unsigned int contestid )
   {
     TRACE_OUT((0, "do benchmark\n"));
     int corecount = (int)corecount_for_contest(contestid);
-    selcorestatics.corenum[contestid] = 0;
+    selcorestatics.corenum[contestid] = selcoreGetCoreFromPos(contestid, 0);
     if (corecount > 0)
     {
-      int whichcrunch, saidmsg = 0, fastestcrunch = -1;
+      int pos, saidmsg = 0, fastestcrunch = -1;
       u32 fasttime_hi = 0, fasttime_lo = 0;
 
-      for (whichcrunch = 0; whichcrunch < corecount; whichcrunch++)
+      for (pos = 0; pos < corecount; pos++)
       {
+        int whichcrunch = selcoreGetCoreFromPos(contestid, pos);
         /* test only if not substituted */
         if (whichcrunch == apply_selcore_substitution_rules(contestid, whichcrunch, device))
         {
@@ -605,7 +670,7 @@ int selcoreGetSelectedCoreForContest( Client *client, unsigned int contestid )
       }
 
       if (fastestcrunch < 0) /* all failed */
-        fastestcrunch = 0; /* don't bench again */
+        fastestcrunch = selcoreGetCoreFromPos(contestid, 0); /* don't bench again */
       selcorestatics.corenum[contestid] = fastestcrunch;
     }
   }
