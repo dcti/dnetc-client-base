@@ -82,9 +82,7 @@ Standard:
   pop rsi 
 	
   rdtsc        			; result is returned in edx:eax
-  and rdx, 00000000FFFFFFFFh 
   shl rdx, 32
-  and rax, 00000000FFFFFFFFh
   or rax, rdx
 
   ret
