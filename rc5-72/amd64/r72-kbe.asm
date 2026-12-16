@@ -16,7 +16,7 @@ BITS 64
 
 %define P         0xB7E15163
 %define Q         0x9E3779B9
-%define _S(N)     (P+Q*(N))
+%define _S(N)     ((P+Q*(N)) & 0xFFFFFFFF)
 
 %define RESULT_NOTHING 1
 %define RESULT_FOUND   2
@@ -434,7 +434,7 @@ outer_loop:
     mov    cached_L2_0, l2_0
     mov    cached_L3_0, l3_0
 
-    mov    a1, P+Q+CACHED_S0
+    mov    a1, (P+Q+CACHED_S0) & 0xFFFFFFFF
     mov    a2, a1
     mov    a3, a1
     add    a1, l1_0
