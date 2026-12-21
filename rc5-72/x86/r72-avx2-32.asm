@@ -467,6 +467,7 @@ rc5_72_unit_func_avx2:
     pop     edi
     pop     esi
     pop     ebx
+    vzeroupper
     ret
 
 %ifdef __OMF__ ; Watcom and Borland compilers/linkers
