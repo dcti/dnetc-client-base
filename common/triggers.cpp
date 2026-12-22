@@ -326,7 +326,8 @@ static const char *__mangle_pauseapp_name(const char *name, int unmangle_it )
 #include <sys/ioctl.h>
 #include <fcntl.h>
 #elif ((CLIENT_OS == OS_FREEBSD) || (CLIENT_OS == OS_DRAGONFLY)) && \
-      (CLIENT_CPU == CPU_X86)
+      ((CLIENT_CPU == CPU_X86) || (CLIENT_CPU == CPU_AMD64) || \
+       (CLIENT_CPU == CPU_OPENCL))
 #include <fcntl.h>
 #include <machine/apm_bios.h>
 
@@ -636,7 +637,8 @@ static int __IsRunningOnBattery(void) /*returns 0=no, >0=yes, <0=err/unknown*/
     } /* #if (linux & cpu_ppc) */
 
     #elif ((CLIENT_OS == OS_FREEBSD) || (CLIENT_OS == OS_DRAGONFLY)) && \
-          (CLIENT_CPU == CPU_X86)
+          ((CLIENT_CPU == CPU_X86) || (CLIENT_CPU == CPU_AMD64) || \
+           (CLIENT_CPU == CPU_OPENCL))
     {
       /* This is sick and sooo un-BSD like! Tatsumi Hokosawa must have
          been dealing too much with linux and forgot all about sysctl. :)
