@@ -33,6 +33,7 @@
 /* OGR only, RC5-72 cores have an ID and are not just a list of names */
 static const char **corenames_for_contest( unsigned int cont_i )
 {
+#if defined(HAVE_OGR_CORES) || defined(HAVE_OGR_PASS2)
   switch (cont_i)
     {
 #ifdef HAVE_OGR_CORES
@@ -44,8 +45,12 @@ static const char **corenames_for_contest( unsigned int cont_i )
       return corenames_for_contest_ogr();
 #endif
     default:
-      return NULL;
+      break;
     }
+#else
+  DNETC_UNUSED_PARAM(cont_i);
+#endif
+  return NULL;
 }
 
 /* -------------------------------------------------------------------- */

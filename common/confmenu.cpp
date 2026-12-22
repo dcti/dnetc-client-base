@@ -195,6 +195,11 @@ static int __enumcorenames(unsigned int cont_i, const char *corename,
   {
     struct enumcoredata *ecd = (struct enumcoredata *)arg;
     int which = ((ecd->cont_i == cont_i)?(1):(0));
+    /* the core numbers of a project all have the same number of digits
+       (OGR: 1 or 2), so this lines up the names, "-1)" and "n/a" */
+    int width = idx > 999 ? 4
+              : idx > 99  ? 3
+              :             2;
 
     for (; which < 2; which++)
     {
@@ -204,14 +209,14 @@ static int __enumcorenames(unsigned int cont_i, const char *corename,
       int need_pre_lf;
 
       if (which == 0)
-        strcpy( label, "-1) Auto select" );
+        snprintf(label, sizeof(label), "%*d) Auto select", width, -1);
       else
       {
         len = 0;
         if (selcoreValidateCoreIndex(cont_i, idx, client) == idx)
-          len = sprintf(label, "%2d) ", idx);
+          len = snprintf(label, sizeof(label), "%*d) ", width, idx);
         else
-          len = strlen(strcpy(label, "n/a "));
+          len = snprintf(label, sizeof(label), "%*s ", width+1, "n/a");
         strncpy( &label[len], corename, sizeof(label)-len );
         label[sizeof(label)-1] = '\0';
       }
