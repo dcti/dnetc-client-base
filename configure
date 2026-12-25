@@ -126,9 +126,16 @@ HAVE_OGR="0"
 HAVE_OGR_P2="0"
 
 # define these to "0" in add_sources() if you add your own list of cores + options
-DEFAULT_RC5_72="1"
+DEFAULT_RC5_72="1"      # 1 = compile generic ANSI core(s)
 DEFAULT_OGR="0"         # 1 = compile generic ANSI core(s)
 DEFAULT_OGRNG="1"       # 1 = compile generic ANSI core(s)
+
+# The rc5-72 cores to build, by their names in common/cores.h.
+# Empty = every core of the cpu. To build fewer, set it in the target before
+# the call to add_sources() (see macosx-arm64 for example).
+# Other archs list their sources in add_sources() and build all of them.
+R72_CORES=""
+R72_ARCH_CORES=""       # every core of the cpu, set in add_sources()
 
 HAVE_ISPC="0"
 
@@ -139,7 +146,7 @@ add_sources() # $1=os, $2=arch, $3=custom
   fi
 
   if [ "$2" = "amd64" ] && [ "$1" != "haiku" ]; then
-    HAVE_ISPC="1"
+    HAVE_ISPC="1"     # adds CORE_R72_AMD64_KS_SPMD to the amd64 cores
     TARGET_ISPC_FLAGS="$TARGET_ISPC_FLAGS --target=avx512skx-x16"
   fi
 
@@ -542,9 +549,15 @@ add_sources() # $1=os, $2=arch, $3=custom
   #-----------------------------------------------------------------
   elif [ "$2" = "arm64" ]; then
     if [ "$HAVE_RC5_72" = "1" ]; then
-      DEFAULT_RC5_72="1"
-      TARGET_ADDASMS="$TARGET_ADDASMS rc5-72/arm64/r72-ks-monika.S rc5-72/arm64/r72-ks-monika-2pipe.S rc5-72/arm64/r72-neon-mix.S rc5-72/arm64/r72-neon-hyb.S"
-      TARGET_ADDSRCS="$TARGET_ADDSRCS rc5-72/arm64/r72-neon-8x4.cpp"
+      DEFAULT_RC5_72="0"     # the cores are selected by name
+      R72_ARCH_CORES="CORE_R72_ANSI_4 \
+                      CORE_R72_ANSI_2 \
+                      CORE_R72_ANSI_1 \
+                      CORE_R72_ARM64_MONIKA_4 \
+                      CORE_R72_ARM64_MONIKA_2 \
+                      CORE_R72_ARM64_NEON_8X4 \
+                      CORE_R72_ARM64_MIX_NEON \
+                      CORE_R72_ARM64_MIX_HYBRID"
     fi # HAVE_RC5_72
     
     if [ "$HAVE_OGR" = "1" ]; then
@@ -669,19 +682,16 @@ add_sources() # $1=os, $2=arch, $3=custom
 
     # -------------- rc5-72 --------------
     if [ "$HAVE_RC5_72" = "1" ]; then
-      DEFAULT_RC5_72="0"     # don't add the ansi cores
+      DEFAULT_RC5_72="0"     # the cores are selected by name
+      R72_ARCH_CORES="CORE_R72_AMD64_SNJL_3 \
+                      CORE_R72_AMD64_KBE_3 \
+                      CORE_R72_AMD64_GO_2C \
+                      CORE_R72_AMD64_GO_2D \
+                      CORE_R72_AMD64_AVX2 \
+                      CORE_R72_AMD64_MIX_ZMM"
       if [ "$HAVE_ISPC" = "1" ]; then
-        TARGET_ADDSRCS="$TARGET_ADDSRCS rc5-72/ispc/r72-ks-spmd.cpp"
-        TARGET_ADDISPCS="$TARGET_ADDISPCS rc5-72/ispc/r72-ks-spmd-ispc.ispc"
+        R72_ARCH_CORES="$R72_ARCH_CORES CORE_R72_AMD64_KS_SPMD"
       fi
-      TARGET_ADDNASMS="$TARGET_ADDNASMS \
-                       rc5-72/amd64/r72-snjl.asm \
-                       rc5-72/amd64/r72-kbe.asm \
-                       rc5-72/amd64/r72-avx2.asm \
-                       rc5-72/amd64/r72-go2c.asm \
-                       rc5-72/amd64/r72-go2d.asm"
-      # AVX-512 asm core needs NASM (YASM has no EVEX)
-      TARGET_ADDNASMS="$TARGET_ADDNASMS rc5-72/amd64/r72-avx512z.asm"
     fi # HAVE_RC5_72
 
     if [ "$HAVE_OGR" = "1" ]; then
@@ -818,11 +828,12 @@ add_sources() # $1=os, $2=arch, $3=custom
 
     # -------------- rc5-72 --------------
     if [ "$HAVE_RC5_72" = "1" ]; then
-      DEFAULT_RC5_72="0"     # don't add the ansi cores
-      TARGET_ADDSRCS="$TARGET_ADDSRCS \
-                          rc5-72/opencl/ocl_common.cpp \
-                          rc5-72/opencl/ocl_ref.cpp \
-                          rc5-72/opencl/ocl_1pipe.cpp"
+      DEFAULT_RC5_72="0"     # the cores are selected by name
+      TARGET_ADDSRCS="$TARGET_ADDSRCS rc5-72/opencl/ocl_common.cpp"
+      R72_ARCH_CORES="CORE_R72_OPENCL_REF \
+                      CORE_R72_OPENCL_1 \
+                      CORE_R72_OPENCL_2 \
+                      CORE_R72_OPENCL_4"
     fi # HAVE_RC5_72
 
   #-----------------------------------------------------------------
@@ -836,6 +847,93 @@ add_sources() # $1=os, $2=arch, $3=custom
     TARGET_CCFLAGS="$TARGET_CCFLAGS -DHAVE_RC5_72_CORES"
     if [ "$DEFAULT_RC5_72" = "1" ]; then
       TARGET_ADDSRCS="$TARGET_ADDSRCS $RC5_72_ANSI_SRCS"
+    fi
+
+    # -------------- rc5-72 core selection --------------
+    # Add the source of each core in R72_CORES. For the other cores of the arch,
+    # define NO_<core name>, which disables the core's line in r72cores[] in
+    # common/core_r72.cpp.
+    # To add a core: put its name in the R72_ARCH_CORES of its arch above and
+    # its source in the case below, then follow the notes at r72cores[].
+    if [ -z "$R72_ARCH_CORES" ]; then
+      if [ -n "$R72_CORES" ]; then
+        echo "configure: R72_CORES is set, but arch '$2' doesn't select its cores by name"
+        exit 1
+      fi
+    else
+      if [ -z "$R72_CORES" ]; then
+        R72_CORES="$R72_ARCH_CORES"
+      fi
+      for r72core in $R72_CORES; do
+        case " $R72_ARCH_CORES " in
+          *" $r72core "*) ;;
+          *)
+            echo "configure: R72_CORES: '$r72core' is not a core of arch '$2'"
+            echo "           (see R72_ARCH_CORES in add_sources)"
+            exit 1 ;;
+        esac
+        if grep "^#define $r72core " common/cores.h >/dev/null; then
+          :
+        else
+          echo "configure: R72_ARCH_CORES: '$r72core' is not in common/cores.h"
+          exit 1
+        fi
+        case $r72core in
+          CORE_R72_ANSI_4)
+            TARGET_ADDSRCS="$TARGET_ADDSRCS $RC5_72_ANSI4_SRCS" ;;
+          CORE_R72_ANSI_2)
+            TARGET_ADDSRCS="$TARGET_ADDSRCS $RC5_72_ANSI2_SRCS" ;;
+          CORE_R72_ANSI_1)
+            TARGET_ADDSRCS="$TARGET_ADDSRCS $RC5_72_ANSI1_SRCS" ;;
+
+          CORE_R72_AMD64_SNJL_3)
+            TARGET_ADDNASMS="$TARGET_ADDNASMS rc5-72/amd64/r72-snjl.asm" ;;
+          CORE_R72_AMD64_KBE_3)
+            TARGET_ADDNASMS="$TARGET_ADDNASMS rc5-72/amd64/r72-kbe.asm" ;;
+          CORE_R72_AMD64_GO_2C)
+            TARGET_ADDNASMS="$TARGET_ADDNASMS rc5-72/amd64/r72-go2c.asm" ;;
+          CORE_R72_AMD64_GO_2D)
+            TARGET_ADDNASMS="$TARGET_ADDNASMS rc5-72/amd64/r72-go2d.asm" ;;
+          CORE_R72_AMD64_AVX2)
+            TARGET_ADDNASMS="$TARGET_ADDNASMS rc5-72/amd64/r72-avx2.asm" ;;
+          CORE_R72_AMD64_KS_SPMD)     # needs ispc
+            TARGET_ADDSRCS="$TARGET_ADDSRCS rc5-72/ispc/r72-ks-spmd.cpp"
+            TARGET_ADDISPCS="$TARGET_ADDISPCS rc5-72/ispc/r72-ks-spmd-ispc.ispc" ;;
+          CORE_R72_AMD64_MIX_ZMM)     # AVX-512, needs NASM (YASM has no EVEX)
+            TARGET_ADDNASMS="$TARGET_ADDNASMS rc5-72/amd64/r72-avx512z.asm" ;;
+
+          CORE_R72_ARM64_MONIKA_4)
+            TARGET_ADDASMS="$TARGET_ADDASMS rc5-72/arm64/r72-ks-monika.S" ;;
+          CORE_R72_ARM64_MONIKA_2)
+            TARGET_ADDASMS="$TARGET_ADDASMS rc5-72/arm64/r72-ks-monika-2pipe.S" ;;
+          CORE_R72_ARM64_NEON_8X4)
+            TARGET_ADDSRCS="$TARGET_ADDSRCS rc5-72/arm64/r72-neon-8x4.cpp" ;;
+          CORE_R72_ARM64_MIX_NEON)
+            TARGET_ADDASMS="$TARGET_ADDASMS rc5-72/arm64/r72-neon-mix.S" ;;
+          CORE_R72_ARM64_MIX_HYBRID)
+            TARGET_ADDASMS="$TARGET_ADDASMS rc5-72/arm64/r72-neon-hyb.S" ;;
+
+          CORE_R72_OPENCL_REF)
+            TARGET_ADDSRCS="$TARGET_ADDSRCS rc5-72/opencl/ocl_ref.cpp" ;;
+          CORE_R72_OPENCL_1|CORE_R72_OPENCL_2|CORE_R72_OPENCL_4)
+            case "$TARGET_ADDSRCS" in
+              *ocl_1pipe.cpp*) ;;     # one file for all three
+              *) TARGET_ADDSRCS="$TARGET_ADDSRCS rc5-72/opencl/ocl_1pipe.cpp" ;;
+            esac ;;
+
+          *)
+            echo "configure: no source for rc5-72 core '$r72core'"
+            echo "           (add it to the core selection in add_sources)"
+            exit 1 ;;
+        esac
+      done
+      R72_CORES=`echo $R72_CORES`     # single spaces only, for the match below
+      for r72core in $R72_ARCH_CORES; do
+        case " $R72_CORES " in
+          *" $r72core "*) ;;
+          *) TARGET_CCFLAGS="$TARGET_CCFLAGS -DNO_$r72core" ;;
+        esac
+      done
     fi
   fi
 
@@ -1837,6 +1935,10 @@ case "$1" in
         TARGET_LDFLAGS="$TARGET_plat"
         TARGET_TARBALL="macosx-arm64"
         TARGET_DOCFILES="docs/readme.osx.html"
+        # don't build cores that are slow on every Apple Silicon SoC
+        R72_CORES="CORE_R72_ARM64_NEON_8X4 \
+                   CORE_R72_ARM64_MIX_NEON \
+                   CORE_R72_ARM64_MIX_HYBRID"
         add_sources "macosx" "arm64"
         ;;
         
@@ -3501,6 +3603,10 @@ case "$1" in
         TARGET_LDFLAGS="$TARGET_plat"
         TARGET_DOCFILES="docs/readme.osx.html docs/readme.opencl"   #platform specific docfile
         TARGET_TARBALL="macosx-arm64-opencl"
+        # CORE_R72_OPENCL_REF is 10x slower on Apple M1 vs any of these, exclude it
+        R72_CORES="CORE_R72_OPENCL_1 \
+                   CORE_R72_OPENCL_2 \
+                   CORE_R72_OPENCL_4"
         add_sources "macosx" "opencl"
         ;;
 

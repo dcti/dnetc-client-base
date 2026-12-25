@@ -11,6 +11,7 @@
 */
 
 #include "cputypes.h"
+#include "cores.h"     // CORE_R72_xxx
 #include "baseincs.h"  // for platform specific header files
 #include "cpucheck.h"  //just to keep the prototypes in sync.
 #include "logstuff.h"  //LogScreen()/LogScreenRaw()
@@ -1563,39 +1564,39 @@ static long __GetRawProcessorID(const char **cpuname )
   static char namebuf[65];
   static struct {
     unsigned int id, mask;
-    signed int r72, ogr;
+    signed int r72, ogr;  /* r72: 32-bit ARM core ID, ogr: core number */
     const char *name;
   } ids[] = {
     // https://gist.github.com/dword1511/8262223
     // http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.ihi0014q/Bcfihfdj.html
     // 0x41(A) - ARM 
-    { 0x41560200, 0xfffffff0, 1, 1, "ARM 2" },
-    { 0x41560250, 0xfffffff0, 1, 1, "ARM 250" },
-    { 0x41560300, 0xfffffff0, 1, 1, "ARM 3" },
-    { 0x41560600, 0xfffffff0, 1, 1, "ARM 600" },
-    { 0x41560610, 0xfffffff0, 1, 1, "ARM 610" },
-    { 0x41560200, 0xfffffff0, 1, 1, "ARM 620" },
-    { 0x41007000, 0xfffffff0, 1, 1, "ARM 700" },
-    { 0x41007100, 0xfffffff0, 1, 1, "ARM 710" },
-    { 0x41007500, 0xffffffff, 1, 1, "ARM 7500" },  // 7500/FEL are "artificial" ids
-    { 0x410F7500, 0xffffffff, 1, 1, "ARM 7500FEL" },  // created by IOMD detection
-    { 0x41047100, 0xfffffff0, 1, 1, "ARM 7100" },
-    { 0x41807100, 0xfffffff0, 1, 1, "ARM 710T" },
-    { 0x41807200, 0xfffffff0, 1, 1, "ARM 720T" },
-    { 0x41807400, 0xfffffff0, 1, 1, "ARM 740T8K" },
-    { 0x41817400, 0xfffffff0, 1, 1, "ARM 740T4K" },
-    { 0x41018100, 0xfffffff0, 0, 1, "ARM 810" },
-    { 0x41129200, 0xfffffff0, 0, 1, "ARM 920T" },
-    { 0x41029220, 0xfffffff0, 0, 1, "ARM 922T" },
-    { 0x41069260, 0xfffffff0, 0, 3, "ARM 926EJ-S" },
-    { 0x41029400, 0xfffffff0, 0, 1, "ARM 940T" },
-    { 0x41059460, 0xfffffff0, 0, 3, "ARM 946E-S" },
-    { 0x41059660, 0xfffffff0, 0, 3, "ARM 966E-S" },
-    { 0x41259660, 0xfffffff0, 0, 3, "ARM 966E-S r2" },
-    { 0x41059680, 0xfffffff0, 0, 3, "ARM 968E-S" },
-    { 0x4104a200, 0xfffffff0, 2, 3, "ARM 1020T" },
-    { 0x4115a200, 0xfffffff0, 2, 3, "ARM 1020E" },
-    { 0x4106a260, 0xfffffff0, 2, 3, "ARM 1026EJ-S" },
+    { 0x41560200, 0xfffffff0, CORE_R72_ARM_ARM7,      1, "ARM 2" },
+    { 0x41560250, 0xfffffff0, CORE_R72_ARM_ARM7,      1, "ARM 250" },
+    { 0x41560300, 0xfffffff0, CORE_R72_ARM_ARM7,      1, "ARM 3" },
+    { 0x41560600, 0xfffffff0, CORE_R72_ARM_ARM7,      1, "ARM 600" },
+    { 0x41560610, 0xfffffff0, CORE_R72_ARM_ARM7,      1, "ARM 610" },
+    { 0x41560200, 0xfffffff0, CORE_R72_ARM_ARM7,      1, "ARM 620" },
+    { 0x41007000, 0xfffffff0, CORE_R72_ARM_ARM7,      1, "ARM 700" },
+    { 0x41007100, 0xfffffff0, CORE_R72_ARM_ARM7,      1, "ARM 710" },
+    { 0x41007500, 0xffffffff, CORE_R72_ARM_ARM7,      1, "ARM 7500" },  // 7500/FEL are "artificial" ids
+    { 0x410F7500, 0xffffffff, CORE_R72_ARM_ARM7,      1, "ARM 7500FEL" },  // created by IOMD detection
+    { 0x41047100, 0xfffffff0, CORE_R72_ARM_ARM7,      1, "ARM 7100" },
+    { 0x41807100, 0xfffffff0, CORE_R72_ARM_ARM7,      1, "ARM 710T" },
+    { 0x41807200, 0xfffffff0, CORE_R72_ARM_ARM7,      1, "ARM 720T" },
+    { 0x41807400, 0xfffffff0, CORE_R72_ARM_ARM7,      1, "ARM 740T8K" },
+    { 0x41817400, 0xfffffff0, CORE_R72_ARM_ARM7,      1, "ARM 740T4K" },
+    { 0x41018100, 0xfffffff0, CORE_R72_ARM_STRONGARM, 1, "ARM 810" },
+    { 0x41129200, 0xfffffff0, CORE_R72_ARM_STRONGARM, 1, "ARM 920T" },
+    { 0x41029220, 0xfffffff0, CORE_R72_ARM_STRONGARM, 1, "ARM 922T" },
+    { 0x41069260, 0xfffffff0, CORE_R72_ARM_STRONGARM, 3, "ARM 926EJ-S" },
+    { 0x41029400, 0xfffffff0, CORE_R72_ARM_STRONGARM, 1, "ARM 940T" },
+    { 0x41059460, 0xfffffff0, CORE_R72_ARM_STRONGARM, 3, "ARM 946E-S" },
+    { 0x41059660, 0xfffffff0, CORE_R72_ARM_STRONGARM, 3, "ARM 966E-S" },
+    { 0x41259660, 0xfffffff0, CORE_R72_ARM_STRONGARM, 3, "ARM 966E-S r2" },
+    { 0x41059680, 0xfffffff0, CORE_R72_ARM_STRONGARM, 3, "ARM 968E-S" },
+    { 0x4104a200, 0xfffffff0, CORE_R72_ARM_XSCALE,    3, "ARM 1020T" },
+    { 0x4115a200, 0xfffffff0, CORE_R72_ARM_XSCALE,    3, "ARM 1020E" },
+    { 0x4106a260, 0xfffffff0, CORE_R72_ARM_XSCALE,    3, "ARM 1026EJ-S" },
     //{ 0x41009200, 0xff00fff0,-1,-1, "ARM 920" },
     //{ 0x41009220, 0xff00fff0,-1,-1, "ARM 922" },
     //{ 0x41009260, 0xff00fff0,-1,-1, "ARM 926" },
@@ -1604,43 +1605,43 @@ static long __GetRawProcessorID(const char **cpuname )
     //{ 0x41009660, 0xff00fff0,-1,-1, "ARM 966" },
     //{ 0x41009680, 0xff00fff0,-1,-1, "ARM 968" },
     { 0x4100b020, 0xff00fff0,-1,-1, "ARM11 MPCore" },
-    { 0x4100b360, 0xff00fff0, 2, 3, "ARM 1136" },
+    { 0x4100b360, 0xff00fff0, CORE_R72_ARM_XSCALE,    3, "ARM 1136" },
     { 0x4100b560, 0xff00fff0,-1,-1, "ARM 1156" },
-    { 0x4100b760, 0xff00fff0, 2, 3, "ARM 1176" },
-    { 0x4100c050, 0xff00fff0, 2, 3, "ARM Cortex-A5" },
-    { 0x4100c070, 0xff00fff0, 2, 3, "ARM Cortex-A7" },
-    { 0x4100c080, 0xff00fff0, 2, 3, "ARM Cortex-A8" },
-    { 0x4100c090, 0xff00fff0, 0, 3, "ARM Cortex-A9" },
+    { 0x4100b760, 0xff00fff0, CORE_R72_ARM_XSCALE,    3, "ARM 1176" },
+    { 0x4100c050, 0xff00fff0, CORE_R72_ARM_XSCALE,    3, "ARM Cortex-A5" },
+    { 0x4100c070, 0xff00fff0, CORE_R72_ARM_XSCALE,    3, "ARM Cortex-A7" },
+    { 0x4100c080, 0xff00fff0, CORE_R72_ARM_XSCALE,    3, "ARM Cortex-A8" },
+    { 0x4100c090, 0xff00fff0, CORE_R72_ARM_STRONGARM, 3, "ARM Cortex-A9" },
     { 0x4100c0c0, 0xff00fff0,-1,-1, "ARM Cortex-A12" },
-    { 0x4100c0f0, 0xff00fff0, 2, 3, "ARM Cortex-A15" },
+    { 0x4100c0f0, 0xff00fff0, CORE_R72_ARM_XSCALE,    3, "ARM Cortex-A15" },
     { 0x4100d030, 0xff00fff0,-1,-1, "ARM Cortex-A53" },
     { 0x4100d070, 0xff00fff0,-1,-1, "ARM Cortex-A57" },
     // 0x44(D) - Digital
-    { 0x4401a100, 0xfffffff0, 0, 1, "Digital StrongARM 110" },
-    { 0x4401a110, 0xfffffff0, 0, 1, "Digital StrongARM 1100" },
+    { 0x4401a100, 0xfffffff0, CORE_R72_ARM_STRONGARM, 1, "Digital StrongARM 110" },
+    { 0x4401a110, 0xfffffff0, CORE_R72_ARM_STRONGARM, 1, "Digital StrongARM 1100" },
     // 0x4D(M) - Motorola/Freescale
     // 0x51(Q) - Qualcomm
-    { 0x510000f0, 0xff00fff0, 2, 3, "Qualcomm Scorpion (Snapdragon S1/S2)" },
+    { 0x510000f0, 0xff00fff0, CORE_R72_ARM_XSCALE,    3, "Qualcomm Scorpion (Snapdragon S1/S2)" },
     { 0x510002d0, 0xff00fff0,-1,-1, "Qualcomm Dual Scorpion (Snapdragon S3)" },
-    { 0x510004d0, 0xff00fff0, 2, 3, "Qualcomm Dual Krait (Snapdragon S4)" },
-    { 0x510006f0, 0xff00fff0, 2, 3, "Qualcomm Quad Krait (Snapdragon 600/800)" },
+    { 0x510004d0, 0xff00fff0, CORE_R72_ARM_XSCALE,    3, "Qualcomm Dual Krait (Snapdragon S4)" },
+    { 0x510006f0, 0xff00fff0, CORE_R72_ARM_XSCALE,    3, "Qualcomm Quad Krait (Snapdragon 600/800)" },
     // 0x54(T) - TI
-    { 0x54029150, 0xfffffff0, 0, 1, "TI ARM 915" },
-    { 0x54029250, 0xfffffff0, 0, 1, "TI ARM 925" },
+    { 0x54029150, 0xfffffff0, CORE_R72_ARM_STRONGARM, 1, "TI ARM 915" },
+    { 0x54029250, 0xfffffff0, CORE_R72_ARM_STRONGARM, 1, "TI ARM 925" },
     // 0x56(V) - Marvell
-    { 0x56251310, 0xfffffff0, 2, 3, "Marvell Feroceon 88FR131" },
+    { 0x56251310, 0xfffffff0, CORE_R72_ARM_XSCALE,    3, "Marvell Feroceon 88FR131" },
     //{ 0x56001310, 0xff00fff0,-1,-1, "Marvell Feroceon" },
     { 0x56005810, 0xff00fff0,-1,-1, "Marvell PJ4/PJ4b" },
     { 0x56005840, 0xff00fff0,-1,-1, "Marvell Dual PJ4/PJ4b" },
     // 0x69(i) - Intel 
-    { 0x6901b110, 0xfffffff0, 0, 1, "Intel StrongARM 1110" },
-    { 0x69052120, 0xfffff3f0, 2, 2, "Intel PXA210" },
-    { 0x69052100, 0xfffff7f0, 2, 2, "Intel PXA250" },
-    { 0x69052d00, 0xfffffff0, 2, 2, "Intel PXA255" },
-    { 0x69054110, 0xfffffff0, 2, 2, "Intel PXA270" },
-    { 0x69052000, 0xfffffff0, 2, 2, "Intel 80200" },
-    { 0x69052e20, 0xffffffe0, 2, 2, "Intel 80219" },
-    { 0x69052c20, 0xffffffe0, 2, 2, "Intel IOP321" },
+    { 0x6901b110, 0xfffffff0, CORE_R72_ARM_STRONGARM, 1, "Intel StrongARM 1110" },
+    { 0x69052120, 0xfffff3f0, CORE_R72_ARM_XSCALE,    2, "Intel PXA210" },
+    { 0x69052100, 0xfffff7f0, CORE_R72_ARM_XSCALE,    2, "Intel PXA250" },
+    { 0x69052d00, 0xfffffff0, CORE_R72_ARM_XSCALE,    2, "Intel PXA255" },
+    { 0x69054110, 0xfffffff0, CORE_R72_ARM_XSCALE,    2, "Intel PXA270" },
+    { 0x69052000, 0xfffffff0, CORE_R72_ARM_XSCALE,    2, "Intel 80200" },
+    { 0x69052e20, 0xffffffe0, CORE_R72_ARM_XSCALE,    2, "Intel 80219" },
+    { 0x69052c20, 0xffffffe0, CORE_R72_ARM_XSCALE,    2, "Intel IOP321" },
     // End
     { 0x00000000, 0x00000000, -1, -1, "" }
   };

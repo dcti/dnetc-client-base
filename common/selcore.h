@@ -62,6 +62,11 @@ struct selcore
 
 /* ---------------------------------------------------------------------- */
 
+/* "Core #" below is what the user sees and what is saved in buffers and the
+   .ini. For RC5-72 it is the unique core ID from cores.h, for OGR it is the
+   position in the core table. Don't use it as an index, and don't compare it
+   with corecount_for_contest(). */
+
 /* Set the xx_unit_func vectors/cputype/coresel in the problem. */
 /* Returns core # or <0 if error. Called from Prob::LoadState and probfill */
 int selcoreSelectCore( Client *client, unsigned int cont_id, unsigned int thrindex,
@@ -70,18 +75,22 @@ int selcoreSelectCore( Client *client, unsigned int cont_id, unsigned int thrind
 int selcoreGetPreselectedCoreForProject(unsigned int projectid, int device);
 /* Get the core # for a contest. Informational use only. */
 int selcoreGetSelectedCoreForContest( Client *client, unsigned int contestid );
-const char *selcoreGetDisplayName( unsigned int cont_i, int index );
-const char **corenames_for_contest( unsigned int cont_i );
+const char *selcoreGetDisplayName( unsigned int cont_i, int corenum );
+/* convert between core # and position in the core table (0..corecount-1) */
+int selcoreGetCoreFromPos( unsigned int cont_i, unsigned int pos ); /* -1=none */
+int selcoreGetPosFromCore( unsigned int cont_i, int corenum ); /* -1=none */
 unsigned int corecount_for_contest( unsigned int cont_i );
 unsigned int nominal_rate_for_contest( unsigned int cont_i);
 
 /* conf calls these */
-int selcoreValidateCoreIndex( unsigned int cont_i, int index, Client *client );
+/* returns corenum if it is usable on this machine, else -1 */
+int selcoreValidateCoreIndex( unsigned int cont_i, int corenum, Client *client );
 void selcoreEnumerate( int (*enumcoresproc)(unsigned int cont,
-                                            const char *corename, int idx, void *udata, Client *client ),
+                                            const char *corename, int corenum, void *udata, Client *client ),
                        void *userdata, Client *client );
 void selcoreEnumerateWide( int (*enumcoresproc)(
-                             const char **corenames, int idx, void *udata ),
+                             const char **corenames, const int *corenums,
+                             int pos, void *udata ),
                            void *userdata );
 
 /* benchmark/test each core - return < 0 on error, 0 = not supported, > 0=ok */
@@ -108,7 +117,9 @@ int hackGetUsedDeviceIndex( Client *client, unsigned threadindex );
 #ifdef HAVE_RC5_72_CORES
 int InitializeCoreTable_rc572(int first_time);
 void DeinitializeCoreTable_rc572();
-const char **corenames_for_contest_rc572();
+unsigned int corecount_for_contest_rc572();
+int coreid_for_contest_rc572(unsigned int pos);
+const char *corename_for_contest_rc572(unsigned int pos);
 int apply_selcore_substitution_rules_rc572(int cindex, int device);
 int selcoreGetPreselectedCoreForProject_rc572(int device);
 int selcoreSelectCore_rc572( Client *client, unsigned int threadindex,

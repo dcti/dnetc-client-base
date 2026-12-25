@@ -1880,7 +1880,7 @@ static int __parse_argc_argv( int misc_call, int argc, const char *argv[],
             int corenum = client->corenumtotestbench;
             if (corenum >= 0)  /* was specified (only when contest was valid too) */
             {
-              if (corecount_for_contest(contest) > (unsigned)corenum)
+              if (selcoreGetPosFromCore(contest, corenum) >= 0)
               {
                 if (selcoreValidateCoreIndex(contest, corenum, client) < 0)
                 {
