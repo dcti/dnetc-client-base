@@ -420,8 +420,8 @@ static int __parse_argc_argv( int misc_call, int argc, const char *argv[],
             #endif
           }
           #endif
-          #if (CLIENT_OS != OS_LINUX) && (CLIENT_OS != OS_HPUX) || \
-          	  (CLIENT_OS == OS_PS2LINUX)
+          #if (CLIENT_OS != OS_LINUX) && (CLIENT_OS != OS_HPUX) && \
+              (CLIENT_OS != OS_ANDROID) || (CLIENT_OS == OS_PS2LINUX)
           // this part is only needed for OSs that do not read /proc OR
           // do not have a reliable method to set the name as read from /proc
           // (as opposed to reading it from ps output)
