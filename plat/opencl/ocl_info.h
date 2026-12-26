@@ -19,6 +19,9 @@
 #elif (CLIENT_OS == OS_MACOSX)
 #include <OpenCL/opencl.h>
 #endif
+#if (CLIENT_OS == OS_ANDROID)
+#include "ocl_android.h"
+#endif
 
 int     getOpenCLDeviceCount(void);
 u32     getOpenCLDeviceFreq(int device);
