@@ -2182,8 +2182,11 @@ const char *ProblemComputeRate( unsigned int contestid,
     tlo = t;                                  /* ms = secs*1000+usecs/1000 */
     if (thi || tlo)
     {
-      __u64mul( hi, lo, 0, 1000, &hi,  &lo ); /* iter *= 1000 */
-      __u64div( hi, lo, thi, tlo, &hi, &lo, 0, 0 ); /* (iter*1000)/millisecs */
+      ui64 iter = ((ui64)hi << 32) | lo;
+      ui64 ms = ((ui64)thi << 32) | tlo;
+      ui64 rate = (iter / ms) * 1000 + ((iter % ms) * 1000) / ms;
+      hi = (u32)(rate >> 32);
+      lo = (u32)(rate & 0xfffffffful);
     }
   }
   if (ratehi) *ratehi = hi;
