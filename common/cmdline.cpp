@@ -1700,11 +1700,8 @@ static int __parse_argc_argv( int misc_call, int argc, const char *argv[],
           ( strcmp( thisarg, "-forceflush"  ) == 0 ) ||
           ( strcmp( thisarg, "-update"      ) == 0 ) ||
           ( strcmp( thisarg, "-ident"       ) == 0 ) ||
-#if (CLIENT_CPU != CPU_CUDA && CLIENT_CPU != CPU_ATI_STREAM && CLIENT_CPU != CPU_OPENCL)
           ( strcmp( thisarg, "-cpuinfo"     ) == 0 ) ||
-#else
           ( strcmp( thisarg, "-gpuinfo"     ) == 0 ) ||
-#endif
           ( strcmp( thisarg, "-config"      ) == 0 ) ||
           ( strcmp( thisarg, "-version"     ) == 0 ) )
       {
@@ -1828,7 +1825,6 @@ static int __parse_argc_argv( int misc_call, int argc, const char *argv[],
         ModeReqSet( MODEREQ_IDENT );
         break;
       }
-#if (CLIENT_CPU != CPU_CUDA && CLIENT_CPU != CPU_ATI_STREAM && CLIENT_CPU != CPU_OPENCL)
       else if ( strcmp( thisarg, "-cpuinfo" ) == 0 )
       {
         client->quietmode = 0;
@@ -1837,7 +1833,6 @@ static int __parse_argc_argv( int misc_call, int argc, const char *argv[],
         ModeReqSet( MODEREQ_CPUINFO );
         break;
       }
-#else
       else if ( strcmp( thisarg, "-gpuinfo" ) == 0 )
       {
         client->quietmode = 0;
@@ -1846,7 +1841,6 @@ static int __parse_argc_argv( int misc_call, int argc, const char *argv[],
         ModeReqSet( MODEREQ_CPUINFO );
         break;
       }
-#endif
       else if ( strcmp( thisarg, "-benchmark" ) == 0  ||
                 strcmp( thisarg, "-bench" ) == 0 ||
                 strcmp( thisarg, "-benchmark2" ) == 0 ||
