@@ -20,7 +20,7 @@ int GetNumberOfDetectedCUDAGPUs()
 
   if (gpucount == -123) {
     gpucount = -1;
-    if (cuda_init_state >= 0) {
+    if (InitializeCUDA() == 0) {
       cudaDeviceProp deviceProp;
       cudaError_t rc = cudaGetDeviceCount(&gpucount);
       if (rc != cudaSuccess) {
