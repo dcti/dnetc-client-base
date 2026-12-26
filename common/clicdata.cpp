@@ -144,7 +144,7 @@ ui64 CliGetContestWorkUnitSpeed( Client *client, int contestid, int force, int *
     }
     if (was_forced) /* ever (besttime was via benchmark) */
       *was_forced = conInfo->BestTimeWasForced;
-    TRACE_OUT((-1, "CliGetContestWorkUnitSpeed => %d\n", (int)conInfo->BestTime));
+    TRACE_OUT((-1, "CliGetContestWorkUnitSpeed => %.0f\n", (double)conInfo->BestTime));
     return conInfo->BestTime;
   }
   TRACE_OUT((-1, "CliGetContestWorkUnitSpeed => 0\n"));
