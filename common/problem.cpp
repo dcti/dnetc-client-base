@@ -2629,7 +2629,7 @@ int ProjectSetSpeed(int projectid, u32 speedhi, u32 speedlo)
 {
   TRACE_OUT((0, "ProjectSetSpeed(prj=%d, hi=%d, lo=%d)\n", projectid, speedhi, speedlo));
   u32 wusizehi = 0, wusizelo = 0;
-  u32 sechi = 0, seclo = 0; // we calculate seconds per work unit
+  u32 usechi = 0, useclo = 0; // we calculate microseconds per work unit
   switch(projectid) {
     case OGR_NG:
     case OGR_P2:
@@ -2646,9 +2646,10 @@ int ProjectSetSpeed(int projectid, u32 speedhi, u32 speedlo)
       return -1;
   }
   if ((speedhi|speedlo) == 0)
-    speedlo = 1;
-  __u64div( wusizehi, wusizelo, speedhi, speedlo, &sechi, &seclo, 0, 0);
-  if (seclo && !sechi)
-    return CliSetContestWorkUnitSpeed( projectid, seclo );
+    return 0;
+  __u64mul( wusizehi, wusizelo, 0, 1000000, &wusizehi, &wusizelo );
+  __u64div( wusizehi, wusizelo, speedhi, speedlo, &usechi, &useclo, 0, 0);
+  if (usechi || useclo)
+    return CliSetContestWorkUnitSpeed( projectid, ((ui64)usechi << 32) | useclo );
   return 0;
 }
