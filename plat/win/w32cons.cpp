@@ -2494,8 +2494,6 @@ LRESULT CALLBACK __w16GraphView( HWND dialog, UINT msg, WPARAM wParam, LPARAM lP
       dd->timer_cont_sel = -1;
       dd->effmax = 1000;
       dd->hFont = __w16FixupDlgFont(dialog, NULL);
-      if (GetNumberOfDetectedProcessors() > 1)
-        dd->effmax *= GetNumberOfDetectedProcessors();
       if (dd->console) /* we need to do this so that menu reflects the view */
         dd->console->rate_view.hwnd = dialog; /* the caller won't have set it yet */
       dd->clrBG = GetSysColor(COLOR_BTNFACE);
@@ -2713,6 +2711,8 @@ LRESULT CALLBACK __w16GraphView( HWND dialog, UINT msg, WPARAM wParam, LPARAM lP
             ctimelo = ((ctimelo+499) / 1000)+(ctimehi * 1000);
             if (wtimelo)
             {
+              if (dd->effmax == 1000 && GetNumberOfDetectedProcessors() > 1)
+                dd->effmax *= GetNumberOfDetectedProcessors();
               efficiency = (((unsigned long)ctimelo) * 1000ul)/wtimelo;
               if (efficiency > dd->effmax)
                 efficiency = dd->effmax;
