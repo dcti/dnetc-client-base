@@ -3052,7 +3052,7 @@ case "$1" in
 #       generate_gcc_opts "${inferred_arch}" "linux"
         generate_gcc_opts "x86" "linux"
         TARGET_CCFLAGS="$OPTS_GCC"
-        TARGET_LDFLAGS="$TARGET_LDFLAGS -static"
+        TARGET_LDFLAGS="$TARGET_LDFLAGS -static -Wl,-z,noexecstack"
         TARGET_LIBS=""
 #       TARGET_TARBALL="linux-${inferred_arch}-${TARGET_NASM_FMT}-uclibc"
         TARGET_TARBALL="linux-x86-${TARGET_NASM_FMT}-uclibc"
@@ -3086,7 +3086,7 @@ case "$1" in
           generate_gcc_opts "${inferred_arch}" "linux"
         fi
         TARGET_CCFLAGS="$OPTS_GCC"
-        TARGET_LDFLAGS="$TARGET_LDFLAGS"
+        TARGET_LDFLAGS="$TARGET_LDFLAGS -Wl,-z,noexecstack"
         TARGET_LIBS="-lrt"
         TARGET_TARBALL="linux-${inferred_arch}-${TARGET_NASM_FMT}"
         TARGET_DOCFILES="docs/readme.linux"   #platform specific docfile
@@ -3385,7 +3385,7 @@ case "$1" in
         TARGET_CC="g++"
         generate_gcc_opts "amd64" "linux"
         TARGET_CCFLAGS="$OPTS_GCC"
-        TARGET_LDFLAGS="$TARGET_LDFLAGS"
+        TARGET_LDFLAGS="$TARGET_LDFLAGS -Wl,-z,noexecstack"
         TARGET_LIBS="-lrt"
         TARGET_TARBALL="linux-amd64"
         TARGET_DOCFILES="docs/readme.linux"   #platform specific docfile
@@ -3410,7 +3410,7 @@ case "$1" in
 #       generate_gcc_opts "${inferred_arch}" "linux"
         generate_gcc_opts "amd64" "linux"
         TARGET_CCFLAGS="$OPTS_GCC"
-        TARGET_LDFLAGS="$TARGET_LDFLAGS -static"
+        TARGET_LDFLAGS="$TARGET_LDFLAGS -static -Wl,-z,noexecstack"
         TARGET_LIBS="-lrt"
 #       TARGET_TARBALL="linux-${inferred_arch}-${TARGET_NASM_FMT}-uclibc"
         TARGET_TARBALL="linux-amd64-uclibc"
@@ -3425,7 +3425,7 @@ case "$1" in
         TARGET_NASM="nasm"
         TARGET_NASM_FMT="elf64"
         TARGET_CCFLAGS="$OPTS_GCC"
-        TARGET_LDFLAGS="-static"
+        TARGET_LDFLAGS="-static -Wl,-z,noexecstack"
         TARGET_DOCFILES="docs/readme._ix"   #platform specific docfile
         TARGET_TARBALL="netbsd-amd64"
         add_sources "netbsd" "amd64"
@@ -3657,6 +3657,7 @@ case "$1" in
           internal-amd64)
             TARGET_NASM="nasm"
             TARGET_NASM_FMT="elf64"
+            TARGET_LDFLAGS="$TARGET_LDFLAGS -Wl,-z,noexecstack"
             add_sources "freebsd" "${inferred_arch}"
             ;;
           internal-x86)
