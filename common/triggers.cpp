@@ -326,7 +326,8 @@ static const char *__mangle_pauseapp_name(const char *name, int unmangle_it )
 #include <sys/ioctl.h>
 #include <fcntl.h>
 #elif ((CLIENT_OS == OS_FREEBSD) || (CLIENT_OS == OS_DRAGONFLY)) && \
-      (CLIENT_CPU == CPU_X86)
+      ((CLIENT_CPU == CPU_X86) || (CLIENT_CPU == CPU_AMD64) || \
+       (CLIENT_CPU == CPU_OPENCL))
 #include <fcntl.h>
 #include <machine/apm_bios.h>
 
@@ -346,6 +347,33 @@ static const char *__mangle_pauseapp_name(const char *name, int unmangle_it )
 
 #elif (CLIENT_OS == OS_IOS)
 /* TBD */
+
+#elif ((CLIENT_OS == OS_LINUX) || (CLIENT_OS == OS_ANDROID)) && \
+      ((CLIENT_CPU == CPU_X86) || (CLIENT_CPU == CPU_AMD64) || \
+       (CLIENT_CPU == CPU_ARM64) || \
+       (CLIENT_CPU == CPU_OPENCL) || (CLIENT_CPU == CPU_CUDA))
+#include <dirent.h>
+
+// read a one-line file of a power supply, empty string on error
+static void __ReadPowerSupplyFile(const char *supply, const char *name,
+                                  char *buffer, unsigned int bufsize)
+{
+  char path[320];
+  int fd;
+  ssize_t readsz = 0;
+
+  snprintf(path, sizeof(path), "/sys/class/power_supply/%s/%s", supply, name);
+  fd = open(path, O_RDONLY);
+  if (fd != -1)
+  {
+    readsz = read(fd, buffer, bufsize - 1);
+    close(fd);
+  }
+  if (readsz < 0)
+    readsz = 0;
+  buffer[readsz] = '\0';
+  buffer[strcspn(buffer, "\n")] = '\0';
+}
 
 #elif (CLIENT_OS == OS_MORPHOS)
 int morphos_isrunningonbattery(void);
@@ -383,25 +411,47 @@ static int __IsRunningOnBattery(void) /*returns 0=no, >0=yes, <0=err/unknown*/
       }
     }
     #elif ((CLIENT_OS == OS_LINUX) || (CLIENT_OS == OS_ANDROID)) && \
-          ((CLIENT_CPU == CPU_X86) || (CLIENT_CPU == CPU_AMD64))
+          ((CLIENT_CPU == CPU_X86) || (CLIENT_CPU == CPU_AMD64) || \
+           (CLIENT_CPU == CPU_ARM64) || \
+           (CLIENT_CPU == CPU_OPENCL) || (CLIENT_CPU == CPU_CUDA))
     {
-      // requires the ac kernel module
-      int fd = open("/sys/class/power_supply/AC/online", O_RDONLY);
-      if (fd == -1) {
-      } else {
-        char buffer[16];
-        ssize_t readsz = read( fd, buffer, sizeof(buffer));
-        close(fd);
-        if (readsz > 0 && ((size_t)readsz) < sizeof(buffer)) {
-          int online;
-          buffer[readsz-1] = '\0';
-          if (sscanf(buffer, "%d\n", &online) == 1) {
-            if (online == 1)
-              return 0; // AC online
-            else if (online == 0)
-              return 1; // AC offline
+      DIR *dirp = opendir("/sys/class/power_supply");
+      if (dirp)
+      {
+        struct dirent *dp;
+        int on_mains = 0;
+        int discharging = 0;
+
+        while (!on_mains && (dp = readdir(dirp)) != NULL)
+        {
+          char value[32];
+
+          if (dp->d_name[0] == '.')
+            continue;
+          __ReadPowerSupplyFile(dp->d_name, "scope", value, sizeof(value));
+          if (strcmp(value, "Device") == 0) // powers a mouse etc, not the system
+            continue;
+          __ReadPowerSupplyFile(dp->d_name, "type", value, sizeof(value));
+          if (strcmp(value, "Battery") == 0)
+          {
+            __ReadPowerSupplyFile(dp->d_name, "present", value, sizeof(value));
+            if (strcmp(value, "0") == 0) // no battery fitted
+              continue;
+            __ReadPowerSupplyFile(dp->d_name, "status", value, sizeof(value));
+            if (strcmp(value, "Discharging") == 0)
+              discharging = 1;
+          }
+          else // Mains, USB, Wireless
+          {
+            __ReadPowerSupplyFile(dp->d_name, "online", value, sizeof(value));
+            if (atoi(value) > 0)
+              on_mains = 1;
           }
         }
+        closedir(dirp);
+        if (discharging && !on_mains)
+          return 1; /* yes, we are on battery */
+        return 0; /* no, we are not on battery */
       }
     }
     #elif ((CLIENT_OS == OS_LINUX) || (CLIENT_OS == OS_ANDROID)) && \
@@ -587,7 +637,8 @@ static int __IsRunningOnBattery(void) /*returns 0=no, >0=yes, <0=err/unknown*/
     } /* #if (linux & cpu_ppc) */
 
     #elif ((CLIENT_OS == OS_FREEBSD) || (CLIENT_OS == OS_DRAGONFLY)) && \
-          (CLIENT_CPU == CPU_X86)
+          ((CLIENT_CPU == CPU_X86) || (CLIENT_CPU == CPU_AMD64) || \
+           (CLIENT_CPU == CPU_OPENCL))
     {
       /* This is sick and sooo un-BSD like! Tatsumi Hokosawa must have
          been dealing too much with linux and forgot all about sysctl. :)
