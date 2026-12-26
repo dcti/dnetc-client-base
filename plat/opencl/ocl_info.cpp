@@ -15,7 +15,6 @@
 #endif
 
 #include "logstuff.h"
-#include "deviceid.cpp"
 #include "compiler_info.cpp"
 #include "../rc5-72/opencl/ocl_common.h"
 
@@ -38,57 +37,6 @@ u32 getOpenCLDeviceFreq(int device)
   }
 
   return 0;
-}
-
-/*
- * Run kernel with predefined constants to get device ID
- */
-static unsigned GetDeviceID(/* unsigned vendor_id, cl_char *device_name, cl_uint cunits, */ ocl_context_t *cont)
-{
-  size_t globalWorkSize[1];
-  cl_int status;
-  cl_uint id = 0;
-  cl_uint *outPtr;
-
-  // This code does not set coreID, so device must be implicitly reinited at start
-  // and cleaned up at end.
-  OCLReinitializeDevice(cont);
-
-  // Create a context and associate it with the device
-  cont->clcontext = clCreateContext(NULL, 1, &cont->deviceID, NULL, NULL, &status);
-  if (status != CL_SUCCESS)
-    goto finished;
-  
-  cont->cmdQueue = clCreateCommandQueue(cont->clcontext, cont->deviceID, 0, &status);
-  if (status != CL_SUCCESS)
-    goto finished;
-
-  cont->out_buffer = clCreateBuffer(cont->clcontext, CL_MEM_ALLOC_HOST_PTR, 4, NULL, &status);
-  if (status != CL_SUCCESS)
-    goto finished;
-
-  if (!BuildCLProgram(cont, deviceid_src, "deviceID"))
-    goto finished;
-
-  status = clSetKernelArg(cont->kernel, 0, sizeof(cl_mem), &cont->out_buffer);
-  if (status != CL_SUCCESS)
-    goto finished;
-	 
-  globalWorkSize[0] = 1;
-  status = clEnqueueNDRangeKernel(cont->cmdQueue, cont->kernel, 1, NULL, globalWorkSize, NULL, 0, NULL, NULL);
-  if (status != CL_SUCCESS)
-     goto finished;
-
-  outPtr = (cl_uint*) clEnqueueMapBuffer(cont->cmdQueue, cont->out_buffer, CL_TRUE, CL_MAP_READ, 0, 4, 0, NULL, NULL, &status);
-  if (status == CL_SUCCESS)
-  {
-    id = outPtr[0];
-    clEnqueueUnmapMemObject(cont->cmdQueue, cont->out_buffer, outPtr, 0, NULL, NULL);
-  }
-
-finished:
-  OCLReinitializeDevice(cont);
-  return id;
 }
 
 long getOpenCLRawProcessorID(int device, const char **cpuname)
@@ -116,15 +64,7 @@ long getOpenCLRawProcessorID(int device, const char **cpuname)
       device_name[off2+1] = '\0';
     }
 #endif
-// ??? Never used
-/*
-    cl_uint vendor_id=0;
-    clGetDeviceInfo(cont->deviceID, CL_DEVICE_VENDOR_ID, sizeof(vendor_id), &vendor_id, NULL);
-
-    cl_uint cunits=0;
-    clGetDeviceInfo(cont->deviceID, CL_DEVICE_MAX_COMPUTE_UNITS, sizeof(cunits), &cunits, NULL);
-*/
-    return GetDeviceID(/* vendor_id, device_name, cunits, */ cont);
+    return 0;
   }
 
   return -1;
