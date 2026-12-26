@@ -807,21 +807,6 @@ int selcoreGetPreselectedCoreForProject_rc572(int device)
     cindex = CORE_R72_ANSI_2; // now we use ansi-2pipe
   #elif (CLIENT_CPU == CPU_CUDA)
     cindex = CORE_R72_CUDA_1_64; // 1-pipe 64-threads
-  #elif (CLIENT_CPU == CPU_OPENCL)
-    switch (detected_type)
-    {
-      case 9:               //Tahiti
-      case 10:              //Pitcairn
-        cindex = CORE_R72_OPENCL_1;
-        break;
-      case 12:              //Cayman
-      case 13:              //Barts
-      case 14:              //Cypress
-      case 15:              //Juniper
-      case 16:              //Redwood
-        cindex = CORE_R72_OPENCL_4;
-        break;
-    }
   #elif (CLIENT_CPU == CPU_ATI_STREAM)
     switch (detected_type)
     {
