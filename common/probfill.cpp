@@ -860,7 +860,8 @@ static unsigned int __IndividualProblemLoad( Problem *thisprob,
 static int __post_summary_for_contest(unsigned int contestid)
 {
   u32 iterhi, iterlo; int rc = -1;
-  unsigned int packets, swucount;
+  unsigned int packets;
+  ui64 swucount;
   struct timeval ttime;
 
   TRACE_OUT((+1,"__post_summary_for_contest(%u)\n",contestid));
@@ -871,12 +872,13 @@ static int __post_summary_for_contest(unsigned int contestid)
     if (packets)
     {
       char ratebuf[15];
-      TRACE_OUT((0,"pkts=%u, iter=%u:%u, time=%lu:%lu, swucount=%u\n", packets,
-                    iterhi, iterlo, ttime.tv_sec, ttime.tv_usec, swucount ));
+      TRACE_OUT((0,"pkts=%u, iter=%u:%u, time=%lu:%lu, swucount=%u.%02u\n", packets,
+                    iterhi, iterlo, ttime.tv_sec, ttime.tv_usec,
+                    (unsigned int)(swucount/100), (unsigned int)(swucount%100) ));
       Log("%s: Summary: %u packet%s (%u.%02u stats units)\n%s%c- [%s/s]\n",
           CliGetContestNameFromID(contestid),
           packets, ((packets==1)?(""):("s")),
-          swucount/100, swucount%100,
+          (unsigned int)(swucount/100), (unsigned int)(swucount%100),
           CliGetTimeString(&ttime,2), ((packets)?(' '):(0)),
           ProblemComputeRate( contestid, ttime.tv_sec, ttime.tv_usec,
                             iterhi, iterlo, 0, 0, ratebuf, sizeof(ratebuf)) );

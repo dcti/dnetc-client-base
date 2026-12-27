@@ -38,7 +38,7 @@ static struct contestInfo
   unsigned int BlocksDone;
   struct { u32 hi, lo; } IterDone, TotalIterDone;
   struct timeval TimeDone;
-  unsigned int UnitsDone;
+  ui64 UnitsDone;  /* in 1/100 stats units */
   ui64 BestTime;  /* in microseconds */
   int BestTimeWasForced;
 } conStats[] = {  { /*"RC5",    "keys", */ RC5,     1, 0, {0,0}, {0,0}, {0,0}, 0, 0, 0 },
@@ -215,7 +215,7 @@ int CliClearContestInfoSummaryData( int contestid )
 int CliGetContestInfoSummaryData( int contestid, unsigned int *totalblocks,
                                   u32 *doneiterhi, u32 *doneiterlo,
                                   struct timeval *totaltime, 
-                                  unsigned int *totalunits )
+                                  ui64 *totalunits )
 {
   struct contestInfo *conInfo =
                       __internalCliGetContestInfoVectorForID( contestid );
