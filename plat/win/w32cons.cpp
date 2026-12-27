@@ -2875,8 +2875,9 @@ LRESULT CALLBACK __w16GraphView( HWND dialog, UINT msg, WPARAM wParam, LPARAM lP
                   if (p) *p = '\0';
                   SetDlgItemText(dialog,IDC_SUM_RATE,buffer);
                   SetDlgItemInt(dialog,IDC_SUM_PKTS,(UINT)packets,FALSE);
-                  sprintf(buffer, "%u.%02u", (unsigned int)(swucount/100),
-                          (unsigned int)(swucount%100));
+                  snprintf(buffer, sizeof(buffer), "%u.%02u",
+                           (unsigned int)(swucount/100),
+                           (unsigned int)(swucount%100));
                   SetDlgItemText(dialog,IDC_SUM_SWU,buffer);
                   ll = ttime.tv_sec;
                   sprintf( buffer,  "%d.%02d:%02d:%02d", (int) (ll / 86400UL),
