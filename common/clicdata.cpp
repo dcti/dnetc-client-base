@@ -37,8 +37,9 @@ static struct contestInfo
   /* FIXME: is Iter2KeyFactor still used anywhere? move it to projdata if needed */
   unsigned int BlocksDone;
   struct { u32 hi, lo; } IterDone, TotalIterDone;
-  struct timeval TimeDone;
-  unsigned int UnitsDone;
+  // not a timeval: total time of all crunchers can overflow a 32-bit tv_sec
+  struct { ui64 tv_sec; u32 tv_usec; } TimeDone;
+  ui64 UnitsDone;  /* in 1/100 stats units */
   ui64 BestTime;  /* in microseconds */
   int BestTimeWasForced;
 } conStats[] = {  { /*"RC5",    "keys", */ RC5,     1, 0, {0,0}, {0,0}, {0,0}, 0, 0, 0 },
@@ -215,7 +216,7 @@ int CliClearContestInfoSummaryData( int contestid )
 int CliGetContestInfoSummaryData( int contestid, unsigned int *totalblocks,
                                   u32 *doneiterhi, u32 *doneiterlo,
                                   struct timeval *totaltime, 
-                                  unsigned int *totalunits )
+                                  ui64 *totalunits )
 {
   struct contestInfo *conInfo =
                       __internalCliGetContestInfoVectorForID( contestid );
@@ -228,14 +229,14 @@ int CliGetContestInfoSummaryData( int contestid, unsigned int *totalblocks,
   if (totaltime)
   {
     struct timeval tv;
-    tv.tv_sec = conInfo->TimeDone.tv_sec;
+    tv.tv_sec = (time_t)conInfo->TimeDone.tv_sec;
     tv.tv_usec = conInfo->TimeDone.tv_usec;
     if (conInfo->BlocksDone > 1)
     {
       //get time since first call to CliTimer() (time when 1st prob started)
       struct timeval tv2;
       CliClock(&tv2);
-      if (tv2.tv_sec < tv.tv_sec) 
+      if ((ui64)tv2.tv_sec < conInfo->TimeDone.tv_sec)
       {   //no overlap means non-mt or only single thread
         tv.tv_sec = tv2.tv_sec;
         tv.tv_usec = tv2.tv_usec;
@@ -269,7 +270,7 @@ int CliAddContestInfoSummaryData( int contestid,
   conInfo->IterDone.hi += iter_hi;
   conInfo->UnitsDone += addunits;
   conInfo->TimeDone.tv_sec += addtime->tv_sec;
-  conInfo->TimeDone.tv_usec += addtime->tv_usec;
+  conInfo->TimeDone.tv_usec += (u32)addtime->tv_usec;
   if (conInfo->TimeDone.tv_usec > 1000000L)
   {
     conInfo->TimeDone.tv_sec += (conInfo->TimeDone.tv_usec / 1000000L);

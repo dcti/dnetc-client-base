@@ -40,7 +40,7 @@ int CliClearContestInfoSummaryData( int contestid );
 int CliGetContestInfoSummaryData( int contestid, unsigned int *totalblocks,
                                   u32 *donei_hi, u32 *done_ilo,
                                   struct timeval *totaltime,
-                                  unsigned int *totalunits );
+                                  ui64 *totalunits );
 
 // add data to the summary data for a contest.
 // returns 0 if added successfully, !0 if error (bad contestID).
