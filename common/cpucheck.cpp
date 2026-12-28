@@ -168,6 +168,15 @@ int GetNumberOfDetectedProcessors( void )
       SYSTEM_INFO systeminfo;
       GetSystemInfo(&systeminfo);
       cpucount = systeminfo.dwNumberOfProcessors;
+      #if (CLIENT_OS == OS_WIN64)
+      // GetSystemInfo() counts one processor group only, 64 processors at most
+      typedef DWORD (WINAPI *getcountT)(WORD);
+      HMODULE hKernel = GetModuleHandle("kernel32.dll");
+      getcountT getcount = (getcountT)GetProcAddress(hKernel, "GetActiveProcessorCount");
+      // only Windows 11, Server 2022 and newer have SetThreadSelectedCpuSetMasks()
+      if (getcount && GetProcAddress(hKernel, "SetThreadSelectedCpuSetMasks"))
+        cpucount = getcount(ALL_PROCESSOR_GROUPS);
+      #endif
       if (cpucount < 1)
         cpucount = -1;
     }

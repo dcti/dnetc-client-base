@@ -313,7 +313,10 @@ void Go_mt( void * parm )
 
     osver.dwOSVersionInfoSize = sizeof(OSVERSIONINFO);
     GetVersionEx(&osver);
-    if ((VER_PLATFORM_WIN32_NT == osver.dwPlatformId) && (numthreads > 1))
+    // An affinity mask only covers one group of up to 64 processors. With more
+    // processors or crunchers than that, Windows places the crunchers.
+    if ((VER_PLATFORM_WIN32_NT == osver.dwPlatformId) && (numthreads > 1) &&
+        (numthreads <= 64) && (GetNumberOfDetectedProcessors() <= 64))
     {
       if (GetProcessAffinityMask(GetCurrentProcess(), &LProcessAffinity, &LSystemAffinity))
       {
