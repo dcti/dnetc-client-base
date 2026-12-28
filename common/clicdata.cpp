@@ -37,6 +37,7 @@ static struct contestInfo
   /* FIXME: is Iter2KeyFactor still used anywhere? move it to projdata if needed */
   unsigned int BlocksDone;
   struct { u32 hi, lo; } IterDone, TotalIterDone;
+  // not a timeval: total time of all crunchers can overflow a 32-bit tv_sec
   struct { ui64 tv_sec; u32 tv_usec; } TimeDone;
   ui64 UnitsDone;  /* in 1/100 stats units */
   ui64 BestTime;  /* in microseconds */
