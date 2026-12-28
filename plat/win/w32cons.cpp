@@ -2707,13 +2707,12 @@ LRESULT CALLBACK __w16GraphView( HWND dialog, UINT msg, WPARAM wParam, LPARAM lP
           }
           else
           {
-            wtimelo = (wtimelo / 1000)+(wtimehi * 1000);
-            ctimelo = ((ctimelo+499) / 1000)+(ctimehi * 1000);
-            if (wtimelo)
+            ui64 wtime = ((ui64)wtimehi * 1000) + (wtimelo / 1000);
+            if (wtime)
             {
               if (dd->effmax == 1000 && GetNumberOfDetectedProcessors() > 1)
                 dd->effmax *= GetNumberOfDetectedProcessors();
-              efficiency = (((unsigned long)ctimelo) * 1000ul)/wtimelo;
+              efficiency = (unsigned long)((((ui64)ctimehi * 1000000) + ctimelo)/wtime);
               if (efficiency > dd->effmax)
                 efficiency = dd->effmax;
             }
@@ -3436,8 +3435,8 @@ LRESULT CALLBACK __w16GraphView( HWND dialog, UINT msg, WPARAM wParam, LPARAM lP
                 else
                 {
                   unsigned long z = y;
-                  y = (z * z * height)/(dd->effmax * dd->effmax); /* min pos */
-                  x = (z * 1 * height)/(dd->effmax * 1);          /* max pos */
+                  x = (z * height)/dd->effmax; /* max pos */
+                  y = (z * x)/dd->effmax;      /* min pos */
                   y += ((x - y)*(100 /* max_amp */ - amp))/(100 /* max_amp */);
                   sigma += y;
                 }
