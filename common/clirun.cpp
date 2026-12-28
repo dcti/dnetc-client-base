@@ -313,7 +313,8 @@ void Go_mt( void * parm )
 
     osver.dwOSVersionInfoSize = sizeof(OSVERSIONINFO);
     GetVersionEx(&osver);
-    if ((VER_PLATFORM_WIN32_NT == osver.dwPlatformId) && (numthreads > 1))
+    // Windows places the crunchers when there are more than 64
+    if ((VER_PLATFORM_WIN32_NT == osver.dwPlatformId) && (numthreads > 1) && (numthreads <= 64))
     {
       if (GetProcessAffinityMask(GetCurrentProcess(), &LProcessAffinity, &LSystemAffinity))
       {
