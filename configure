@@ -547,6 +547,17 @@ add_sources() # $1=os, $2=arch, $3=custom
       TARGET_ADDSRCS="$TARGET_ADDSRCS $OGRNG_GENERAL_SRCS $OGR/ansi/ogrng-32.cpp"
     fi
   #-----------------------------------------------------------------
+  elif [ "$2" = "riscv" ]; then
+    if [ "$HAVE_RC5_72" = "1" ]; then
+      DEFAULT_RC5_72="1"
+    fi # HAVE_RC5_72
+
+    if [ "$HAVE_OGR" = "1" ]; then
+      DEFAULT_OGRNG="0"     # don't add the 32-bit ansi core
+      # add the 64-bit core
+      TARGET_ADDSRCS="$TARGET_ADDSRCS $OGRNG_GENERAL_SRCS $OGR/ansi/ogrng-64.cpp"
+    fi
+  #-----------------------------------------------------------------
   elif [ "$2" = "arm64" ]; then
     if [ "$HAVE_RC5_72" = "1" ]; then
       DEFAULT_RC5_72="0"     # the cores are selected by name
@@ -1270,6 +1281,11 @@ generate_gcc_opts() {
         opts310="$OPTS_GCC310 -O2 -DASM_VAX -funroll-loops"
         ;;
 
+    *internal-riscv)
+        opts310="$OPTS_GCC310 -O2 -funroll-loops"
+        opts400="$OPTS_GCC400 -O2 -funroll-loops"
+        ;;
+
     *internal-arm64)
         opts310="$OPTS_GCC310 -O2 -funroll-loops"
         opts400="$OPTS_GCC400 -O2 -funroll-loops"
@@ -1806,6 +1822,17 @@ case "$1" in
         TARGET_DOCFILES="docs/readme._ix"
         TARGET_IS_CROSSCOMPILE="1"
         add_sources "android" "arm64"
+        ;;
+
+    *linux-riscv)               # [jka]
+        TARGET_CC="g++"
+        TARGET_AS="gcc -c"
+        generate_gcc_opts "riscv" "linux"
+        TARGET_CCFLAGS="$OPTS_GCC -Wall -DHAVE_POSIX_THREADS"
+        TARGET_LIBS="-lpthread -lrt"
+        TARGET_TARBALL="linux-riscv"
+        TARGET_DOCFILES="docs/readme._ix"
+        add_sources "linux" "riscv"
         ;;
 
     *linux-arm64)               # [mikereed ertyu]

@@ -72,6 +72,8 @@
     #endif
 #elif (CLIENT_CPU == CPU_ARM64) && (SIZEOF_LONG == 8)
     CoreDispatchTable *ogrng64_get_dispatch_table(void);
+#elif (CLIENT_CPU == CPU_RISCV) && (SIZEOF_LONG == 8)
+    CoreDispatchTable *ogrng64_get_dispatch_table(void);
 #elif (CLIENT_CPU == CPU_ARM)
     CoreDispatchTable *ogrng_get_dispatch_table(void);
     CoreDispatchTable *ogrng_get_dispatch_table_arm1(void);
@@ -263,6 +265,8 @@ const char **corenames_for_contest_ogr_ng()
       "FLEGE-64 2.0",
   #elif (CLIENT_CPU == CPU_SPARC)
       "FLEGE 2.0",
+  #elif (CLIENT_CPU == CPU_RISCV) && (SIZEOF_LONG == 8)
+      "FLEGE-64 2.0",
   #elif (CLIENT_CPU == CPU_S390X) && (SIZEOF_LONG == 8)
       "FLEGE-64 2.0",
   #elif (CLIENT_CPU == CPU_S390)
@@ -644,6 +648,9 @@ int selcoreSelectCore_ogr_ng(Client *client, unsigned int threadindex,
     unit_func.ogr = ogrng64_get_dispatch_table();
     coresel = 0;
   }
+#elif (CLIENT_CPU == CPU_RISCV) && (SIZEOF_LONG == 8)
+  unit_func.ogr = ogrng64_get_dispatch_table();
+  coresel = 0;
 #elif (CLIENT_CPU == CPU_ARM64) && (SIZEOF_LONG == 8)
   unit_func.ogr = ogrng64_get_dispatch_table();
   coresel = 0;
