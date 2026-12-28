@@ -626,6 +626,7 @@
 #if ((CLIENT_CPU == CPU_X86) || (CLIENT_CPU == CPU_AMD64) || \
      (CLIENT_CPU == CPU_68K) || (CLIENT_CPU == CPU_88K) || \
      (CLIENT_CPU == CPU_SPARC) || (CLIENT_CPU == CPU_ARM64) || \
+     (CLIENT_CPU == CPU_PPC64) || \
      (CLIENT_CPU == CPU_POWER) || (CLIENT_CPU == CPU_POWERPC) || \
      (CLIENT_CPU == CPU_MIPS) || (CLIENT_CPU == CPU_ARM) || \
      (CLIENT_CPU == CPU_AMD64) || (CLIENT_CPU == CPU_CUDA) || \

@@ -206,6 +206,7 @@ int GetNumberOfDetectedProcessors( void )
                CLIENT_CPU == CPU_S390     || \
                CLIENT_CPU == CPU_S390X    || \
                CLIENT_CPU == CPU_PA_RISC  || \
+               CLIENT_CPU == CPU_PPC64    || \
                CLIENT_CPU == CPU_ARM64)
           if (strstr(buffer, "processor") == buffer)
             cpucount++;
