@@ -537,7 +537,7 @@ add_sources() # $1=os, $2=arch, $3=custom
     fi
   #-----------------------------------------------------------------
   elif [ "$2" = "ppc64" ]; then
-    if [ "$HAVE_RC5_72" = "1"]; then
+    if [ "$HAVE_RC5_72" = "1" ]; then
       DEFAULT_RC5_72="1"
     fi # HAVE_RC5_72    
 
@@ -1338,6 +1338,11 @@ generate_gcc_opts() {
         opts272="$OPTS_GCC272 -O6 -DASM_PPC -mcpu=604 -funroll-loops"
         opts295="$OPTS_GCC295 -O2 -DASM_PPC -mcpu=604 -funroll-loops"
         opts310="$OPTS_GCC310 -O2 -DASM_PPC -mcpu=604 -funroll-loops"
+        ;;
+
+    *internal-ppc64)
+        opts310="$OPTS_GCC310 -O2 -funroll-loops"
+        opts400="$OPTS_GCC400 -O2 -funroll-loops"
         ;;
 
     *internal-power)
@@ -2658,6 +2663,7 @@ case "$1" in
     *linux-ppc64)             # [sunset mikereed] 
         TARGET_CC="g++"             
         TARGET_AS="gcc -c"
+        generate_gcc_opts "ppc64" "linux"
         TARGET_CCFLAGS="$OPTS_GCC -Wall -DHAVE_POSIX_THREADS"
         TARGET_LIBS="-lpthread -lrt"
         TARGET_TARBALL="linux-ppc64"
