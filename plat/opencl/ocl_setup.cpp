@@ -69,6 +69,11 @@ int InitializeOpenCL(void)
 
   numDevices = -1;  /* assume detection failure for now */
 
+  #if (CLIENT_OS == OS_ANDROID)
+  if (!LoadOpenCLLibrary())
+    return numDevices;
+  #endif
+
   cl_uint devicesDetected = 0;
   cl_uint numPlatforms;
   cl_int status = clGetPlatformIDs(0, NULL, &numPlatforms);

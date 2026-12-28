@@ -825,6 +825,9 @@ add_sources() # $1=os, $2=arch, $3=custom
     TARGET_ADDSRCS="$TARGET_ADDSRCS \
                           plat/opencl/ocl_info.cpp \
                           plat/opencl/ocl_setup.cpp"
+    if [ "$1" = "android" ]; then
+      TARGET_ADDSRCS="$TARGET_ADDSRCS plat/opencl/ocl_android.cpp"
+    fi
 
     # -------------- rc5-72 --------------
     if [ "$HAVE_RC5_72" = "1" ]; then
@@ -3621,6 +3624,21 @@ case "$1" in
                    CORE_R72_OPENCL_2 \
                    CORE_R72_OPENCL_4"
         add_sources "macosx" "opencl"
+        ;;
+
+    *android-arm64-opencl)      # NDK clang, API 30; set OPENCL_SDK
+        TARGET_CC="aarch64-linux-android30-clang++"
+        TARGET_AS="aarch64-linux-android30-clang -c"
+        TARGET_CCFLAGS="$OPTS_CLANGCC -std=gnu++14 -DANDROID -DOPENCL -DDYN_TIMESLICE -DCL_NO_PROTOTYPES ${OPENCL_SDK:+-I$OPENCL_SDK/include}"
+        # libc++_shared.so is not a system library on a device
+        TARGET_LDFLAGS="$TARGET_LDFLAGS -static-libstdc++"
+        TARGET_LIBS=""
+        TARGET_USES_GNUMAKE="yes"
+        TARGET_DOCFILES="docs/readme._ix docs/readme.opencl"   #platform specific docfile
+        TARGET_TARBALL="android-arm64-opencl"
+        TARGET_STRIP="llvm-strip"
+        TARGET_IS_CROSSCOMPILE="1"
+        add_sources "android" "opencl"
         ;;
 
     *freebsd-amd64-opencl)
