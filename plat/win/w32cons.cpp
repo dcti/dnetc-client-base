@@ -2707,12 +2707,12 @@ LRESULT CALLBACK __w16GraphView( HWND dialog, UINT msg, WPARAM wParam, LPARAM lP
           }
           else
           {
-            wtimelo = (wtimelo / 1000)+(wtimehi * 1000);
-            if (wtimelo)
+            ui64 wtime = ((ui64)wtimehi * 1000) + (wtimelo / 1000);
+            if (wtime)
             {
               if (dd->effmax == 1000 && GetNumberOfDetectedProcessors() > 1)
                 dd->effmax *= GetNumberOfDetectedProcessors();
-              efficiency = (unsigned long)((((ui64)ctimehi * 1000000) + ctimelo)/wtimelo);
+              efficiency = (unsigned long)((((ui64)ctimehi * 1000000) + ctimelo)/wtime);
               if (efficiency > dd->effmax)
                 efficiency = dd->effmax;
             }
