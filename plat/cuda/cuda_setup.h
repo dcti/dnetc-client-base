@@ -19,6 +19,5 @@
 // returns 0 on success
 // i.e. a supported GPU + driver version + CUDA version was found
 int InitializeCUDA(void);
-extern int cuda_init_state;
 
 #endif // CUDA_SETUP_H

@@ -13,7 +13,7 @@
 #include <cuda.h>
 #include <cuda_runtime.h>
 
-int cuda_init_state = -123;
+static int cuda_init_state = -123;
 
 // returns 0 on success
 // i.e. a supported GPU + driver version + CUDA version was found
