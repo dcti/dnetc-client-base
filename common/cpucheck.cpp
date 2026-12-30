@@ -1561,7 +1561,7 @@ static long __GetRawProcessorID(const char **cpuname )
 {
   static long detectedtype = -2L; /* -1 == failed, -2 == not supported */
   static const char *detectedname = NULL;
-  static char namebuf[65];
+  static char namebuf[72];
   static struct {
     unsigned int id, mask;
     signed int r72, ogr;  /* r72: 32-bit ARM core ID, ogr: core number */
@@ -1845,6 +1845,33 @@ static long __GetRawProcessorID(const char **cpuname )
       }
     } /* if (len > 0) */
   } /* if (detectedtype == -2) */
+  #elif (CLIENT_OS == OS_WIN64)
+  if (detectedtype == -2)
+  {
+    HKEY hkey;
+    detectedtype = -1;
+    if (RegOpenKeyEx(HKEY_LOCAL_MACHINE,
+                     "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0",
+                     0, KEY_READ, &hkey) == ERROR_SUCCESS)
+    {
+      ui64 midr = 0;
+      DWORD len = sizeof(midr);
+      // the ARM ID register; clear the architecture bits, as on Linux
+      if (RegQueryValueEx(hkey, "CP 4000", NULL, NULL, (BYTE *)&midr, &len) == ERROR_SUCCESS &&
+          midr != 0)
+        detectedtype = (long)(midr & 0xfff0ffff);
+      len = sizeof(namebuf) - 1;
+      if (RegQueryValueEx(hkey, "ProcessorNameString", NULL, NULL, (BYTE *)namebuf, &len) == ERROR_SUCCESS)
+      {
+        detectedname = namebuf;
+        if (detectedtype == -1)
+          detectedtype = 0; /* a name but no ID */
+      }
+      else
+        namebuf[0] = '\0';
+      RegCloseKey(hkey);
+    }
+  }
   #elif (CLIENT_OS == OS_MACOSX)
   if ( detectedtype == -2L )
   {
@@ -2561,6 +2588,18 @@ unsigned int GetProcessorFrequency(int device)
     if (processor_info (i, &infop) == 0) {
       freq = infop.pi_clock;
     }      
+  #elif (CLIENT_OS == OS_WIN64) && (CLIENT_CPU == CPU_ARM64)
+    HKEY hkey;
+    if (RegOpenKeyEx(HKEY_LOCAL_MACHINE,
+                     "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0",
+                     0, KEY_READ, &hkey) == ERROR_SUCCESS)
+    {
+      DWORD mhz = 0;
+      DWORD len = sizeof(mhz);
+      if (RegQueryValueEx(hkey, "~MHz", NULL, NULL, (BYTE *)&mhz, &len) == ERROR_SUCCESS)
+        freq = mhz;
+      RegCloseKey(hkey);
+    }
   #elif (CLIENT_OS == OS_AMIGAOS) && (CLIENT_CPU == CPU_POWERPC)
     #if defined(__amigaos4__)
       uint64 freqhz;
