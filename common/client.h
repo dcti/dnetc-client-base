@@ -15,8 +15,10 @@
 
 #if (CLIENT_CPU == CPU_CELLBE) || (CLIENT_CPU == CPU_CUDA) || (CLIENT_CPU == CPU_ATI_STREAM) || (CLIENT_CPU == CPU_OPENCL)
 #define PREFERREDBLOCKSIZE_DEFAULT       64
+#define FETCH_THRESHOLD_MAX              1000000 /* stats units */
 #else
 #define PREFERREDBLOCKSIZE_DEFAULT       1
+#define FETCH_THRESHOLD_MAX              200000
 #endif
 #define PREFERREDBLOCKSIZE_MIN           1
 #define PREFERREDBLOCKSIZE_MAX           1024

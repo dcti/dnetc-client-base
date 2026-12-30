@@ -468,11 +468,7 @@ static unsigned long __get_threshold_limit(unsigned int contest)
       {
 #if defined(HAVE_RC5_72_CORES)
       case RC5_72:
-#if (CLIENT_CPU == CPU_CUDA) || (CLIENT_CPU == CPU_ATI_STREAM) || (CLIENT_CPU == CPU_CELLBE) || (CLIENT_CPU == CPU_OPENCL)
-        rate = 10000;
-#else
-        rate = 1000;
-#endif
+        rate = FETCH_THRESHOLD_MAX;
         break;
 #endif
 #if defined(HAVE_OGR_CORES)
@@ -898,7 +894,7 @@ long BufferFetchFile( Client *client, int break_pending,
           totrans = projtrans_pkts + (lefttotrans_su/100); /*1.00 sus per pkt*/
           unittype = "packet";
         }
-        percent = ((donesofar*10000)/totrans);
+        percent = (unsigned long)(((ui64)donesofar*10000)/totrans);
 
         LogScreen( "\r%s: Retrieved %s %lu of %lu (%lu.%02lu%%) ",
                    contname, unittype, donesofar, totrans, percent/100, percent%100 );
