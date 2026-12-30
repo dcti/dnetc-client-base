@@ -2469,7 +2469,7 @@ long GetProcessorType(int quietly, int device)
     {
       retval = -1L;  
       if (!quietly)
-        Log("%sdid not\nrecognize the processor (tag: \"%s\")\n", apd, (cpuname?cpuname:"???") );
+        Log("%sfound:\n%s\n", apd, (cpuname && *cpuname) ? cpuname : "unknown processor");
     }
     else 
     {
