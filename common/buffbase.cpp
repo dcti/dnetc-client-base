@@ -523,7 +523,7 @@ int BufferAssertIsBufferFull( Client *client, unsigned int contest )
       if ( BufferCountMemRecords( membuff, contest, &reccount, NULL ) != 0)
         isfull = 1;
       else
-        isfull = (membuff->maxcount >= MEMBUFF_COUNT_MAX);
+        isfull = (membuff->count >= MEMBUFF_COUNT_MAX);
     }
   }
   return isfull;
