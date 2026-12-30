@@ -2543,7 +2543,7 @@ unsigned int GetProcessorFrequency(int device)
     freq = getOpenCLDeviceFreq(device);
   #elif (CLIENT_OS == OS_MACOSX)
     int mib[2] = {CTL_HW, HW_CPU_FREQ};
-    unsigned long frequency;
+    unsigned long frequency = 0; // macOS returns only 4 bytes
     size_t len = sizeof(frequency);
     if (sysctl(mib, 2, &frequency, &len, NULL, 0) == 0) {
       if (frequency != 0)
