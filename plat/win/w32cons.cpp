@@ -107,10 +107,9 @@
    #define WMCMD_REFRESHVIEW          (1+WMCMD_CLOSEVIEW)       /* 522 */
    #define WMCMD_ABOUT                (1+WMCMD_REFRESHVIEW)     /* 523 */
    #define WMCMD_HELP_DOC             (1+WMCMD_ABOUT)           /* 524 */
-   #define WMCMD_HELP_FAQ             (1+WMCMD_HELP_DOC)        /* 525 */
-   #define WMCMD_HELP_BUG             (1+WMCMD_HELP_FAQ)        /* 526 */
-   #define WMCMD_HELP_MAILTO          (1+WMCMD_HELP_BUG)        /* 527 */
-   #define WMCMD_BENCHMARK            (1+WMCMD_HELP_MAILTO)     /* 528 */
+   #define WMCMD_HELP_BUG             (1+WMCMD_HELP_DOC)        /* 525 */
+   #define WMCMD_HELP_MAILTO          (1+WMCMD_HELP_BUG)        /* 526 */
+   #define WMCMD_BENCHMARK            (1+WMCMD_HELP_MAILTO)     /* 527 */
    #define WMCMD_CONFIG               (1+WMCMD_BENCHMARK+1+(CONTEST_COUNT*2))
    #define WMCMD_EVENT                (1+WMCMD_CONFIG)
    #define WMCMD_PASTE   WM_PASTE     /* 0x0302 */
@@ -1552,8 +1551,7 @@ static int __win16AdjustCaret(HWND hwnd, W16CONP console, int destroy_first )
 }
 
 /* ---------------------------------------------------- */
-
-static int __have_uri_support(int uri_type) /* 'h'==http, 'm'==mailto */
+/* static int __have_uri_support(int uri_type) // 'h'==http, 'm'==mailto
 {
   static int http = -1, mailto = -1;
   if (http == -1)
@@ -1582,7 +1580,7 @@ static int __have_uri_support(int uri_type) /* 'h'==http, 'm'==mailto */
     mailto = ((res == ERROR_SUCCESS || res == ERROR_ACCESS_DENIED)?(1):(0));
   }
   return ((uri_type == 'm')?(mailto):(http));
-}
+}*/
 
 /* recursively delete a menu, its submenus, the submenus of those submenus,...*/
 static void __w16WindowDestroyMenu(HMENU hMenu)
@@ -1780,10 +1778,8 @@ static HMENU __w16WindowConstructMenu(W16CONP console, HWND hwnd,
       }
       if (hpopup)
       {
-        int mf = ((__have_uri_support('h'))?(MF_ENABLED):(MF_GRAYED));
-        AppendMenu(hpopup, mf, WMCMD_HELP_DOC, "Online Documentation" );
-        AppendMenu(hpopup, mf, WMCMD_HELP_FAQ, "Online FAQ" );
-        AppendMenu(hpopup, mf, WMCMD_HELP_BUG, "Bug Reports" );
+        AppendMenu(hpopup, MF_ENABLED, WMCMD_HELP_DOC, "Online Documentation" );
+        AppendMenu(hpopup, MF_ENABLED, WMCMD_HELP_BUG, "Bug Reports" );
         AppendMenu(hpopup, MF_SEPARATOR, 0, "" );
         AppendMenu(hpopup, MF_ENABLED, WMCMD_ABOUT, "&About" );
         appended = AppendMenu(hretmenu,  MF_POPUP, (UINT)hpopup, "&Help" );
@@ -1868,9 +1864,6 @@ LRESULT CALLBACK __w16AboutBox( HWND dialog, UINT msg, WPARAM wParam, LPARAM lPa
     HWND hOwner;
     COLORREF clrBG, clrFG;
     HBRUSH hBGBrush;
-    int bugs_uri_visited;
-    int http_uri_able;
-    int mail_uri_able;
     HFONT hFont;
   } *dd;
   char buffer[64];
@@ -1910,9 +1903,6 @@ LRESULT CALLBACK __w16AboutBox( HWND dialog, UINT msg, WPARAM wParam, LPARAM lPa
       dd->clrFG = GetSysColor(COLOR_BTNTEXT);
       dd->hBGBrush = CreateSolidBrush(dd->clrBG); /* don't use GetSysColorBrush()!! */
       dd->hOwner = (HWND)lParam;
-      dd->bugs_uri_visited = 0;
-      dd->http_uri_able = __have_uri_support('h' /*http*/);
-      dd->mail_uri_able = __have_uri_support('m' /*mail*/);
       dd->hFont = __w16FixupDlgFont(dialog, NULL);
 
       if (dd->hOwner)
@@ -1945,7 +1935,7 @@ LRESULT CALLBACK __w16AboutBox( HWND dialog, UINT msg, WPARAM wParam, LPARAM lPa
 //      }
       if ((hwnd = GetDlgItem( dialog, 203 )) != NULL)
       {
-        SetWindowText( hwnd, "http://bugs.distributed.net/" );
+        SetWindowText( hwnd, "https://github.com/dcti/dnetc-client-base/issues" );
         __w16Set_BS_OWNERDRAW(hwnd);
       }
       if ((hwnd = GetDlgItem( dialog, 204 )) != NULL)
@@ -1981,8 +1971,7 @@ LRESULT CALLBACK __w16AboutBox( HWND dialog, UINT msg, WPARAM wParam, LPARAM lPa
           {
 
           }
-          else if ((id == 203 && dd->http_uri_able) ||
-                   (id == 204 && dd->mail_uri_able) )
+          else if (id == 203 || id == 204 )
           {
             LOGFONT lf;
             hFont = (HFONT)SelectObject(hDC,GetStockObject(SYSTEM_FONT));
@@ -2008,8 +1997,6 @@ LRESULT CALLBACK __w16AboutBox( HWND dialog, UINT msg, WPARAM wParam, LPARAM lPa
                 need_refocus = 1;
               }
 #endif
-              if (id == 203 && dd->bugs_uri_visited)
-                mute_color = 1;
               fg = RGB( 0, 0, ((mute_color)?(128):(255)) );
             }
           }
@@ -2094,7 +2081,6 @@ LRESULT CALLBACK __w16AboutBox( HWND dialog, UINT msg, WPARAM wParam, LPARAM lPa
         else if (dd && LOWORD(wParam) == 203)
         {
           SetFocus(GetDlgItem(dialog,IDOK));
-          dd->bugs_uri_visited = 1;
           PostMessage( dd->hOwner, WM_COMMAND, WMCMD_HELP_BUG, 0);
         }
       }
@@ -5319,15 +5305,11 @@ static LRESULT __w16WindowFuncInternal(int nestinglevel, HWND hwnd,
       }
       else if (wParam == WMCMD_HELP_DOC)
       {
-        URL = "http://www.distributed.net/docs/";
-      }
-      else if (wParam == WMCMD_HELP_FAQ)
-      {
-        URL = "http://www.distributed.net/faq/";
+        URL = "https://www.distributed.net/docs/";
       }
       else if (wParam == WMCMD_HELP_BUG)
       {
-        URL = "http://bugs.distributed.net/";
+        URL = "https://github.com/dcti/dnetc-client-base/issues";
       }
       else if (wParam == WMCMD_HELP_MAILTO)
       {
