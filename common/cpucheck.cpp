@@ -2587,6 +2587,18 @@ unsigned int GetProcessorFrequency(int device)
     if (processor_info (i, &infop) == 0) {
       freq = infop.pi_clock;
     }      
+  #elif (CLIENT_OS == OS_WIN64) && (CLIENT_CPU == CPU_ARM64)
+    HKEY hkey;
+    if (RegOpenKeyEx(HKEY_LOCAL_MACHINE,
+                     "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0",
+                     0, KEY_READ, &hkey) == ERROR_SUCCESS)
+    {
+      DWORD mhz = 0;
+      DWORD len = sizeof(mhz);
+      if (RegQueryValueEx(hkey, "~MHz", NULL, NULL, (BYTE *)&mhz, &len) == ERROR_SUCCESS)
+        freq = mhz;
+      RegCloseKey(hkey);
+    }
   #elif (CLIENT_OS == OS_AMIGAOS) && (CLIENT_CPU == CPU_POWERPC)
     #if defined(__amigaos4__)
       uint64 freqhz;
