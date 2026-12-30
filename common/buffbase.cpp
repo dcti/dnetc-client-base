@@ -1043,6 +1043,73 @@ long BufferFlushFile( Client *client, int break_pending,
 
 /* --------------------------------------------------------------------- */
 
+// RC5-72 work sent since the first update
+static struct
+{
+  u32 start;      // 0 before the first update
+  u32 packets;
+  ui64 swucount;  // 1/100 stats units
+} sentwork = { 0, 0, 0 };
+
+// count what an update sent, packets and swucount are from before it
+static void __count_sent( Client *client, u32 now, long packets, unsigned long swucount )
+{
+  unsigned long swuleft = 0;
+  long left = GetBufferCount( client, RC5_72, 1, &swuleft );
+  if (left < 0)
+  {
+    return;
+  }
+  if (sentwork.start == 0)
+  {
+    if (left == 0) // start with an empty out-buffer
+    {
+      sentwork.start = now;
+    }
+    return;
+  }
+  if (left < packets && swuleft < swucount)
+  {
+    sentwork.packets += (u32)(packets - left);
+    sentwork.swucount += swucount - swuleft;
+  }
+  u32 seconds = now - sentwork.start;
+  // let old work count less after a day
+  if (seconds > 24 * 3600 && sentwork.swucount > swuleft)
+  {
+    sentwork.swucount = (sentwork.swucount - swuleft) / 2;
+    sentwork.start += seconds / 2;
+  }
+}
+
+// 6 hours of work in 1/100 stats units, 0 if the rate is not known yet
+unsigned int BufferGetAverageWork( Client *client, unsigned int numcrunchers )
+{
+  struct timeval tv;
+  unsigned long swucount = 0;
+  long packets = GetBufferCount( client, RC5_72, 1, &swucount );
+  if (packets < 0)
+  {
+    packets = 0;
+  }
+  packets += sentwork.packets;
+  // wait for 4 packets per cruncher
+  if (sentwork.start == 0 || packets < (long)(4 * numcrunchers) ||
+      CliClock(&tv) != 0 || (u32)tv.tv_sec <= sentwork.start)
+  {
+    return 0;
+  }
+  ui64 work = (sentwork.swucount + swucount) * 6 * 3600;
+  work /= (u32)tv.tv_sec - sentwork.start;
+  if (work > FETCH_THRESHOLD_MAX * 100)
+  {
+    work = FETCH_THRESHOLD_MAX * 100;
+  }
+  return (unsigned int)work;
+}
+
+/* --------------------------------------------------------------------- */
+
 int BufferUpdate( Client *client, int req_flags, int interactive )
 {
   int dofetch, doflush, didfetch, didflush, dontfetch, dontflush, didnews;
@@ -1051,6 +1118,8 @@ int BufferUpdate( Client *client, int req_flags, int interactive )
   struct timeval tv;
   const char *ffmsg = "--fetch and --flush services are not available.\n";
   int check_flags, updatefailflags, updatemodeflags, net_state_shown = 0;
+  unsigned long doneswucount = 0;
+  long donepackets;
   int fill_even_if_not_totally_empty = (client->connectoften || interactive);
   int break_pending = CheckExitRequestTriggerNoIO();
 
@@ -1144,6 +1213,8 @@ int BufferUpdate( Client *client, int req_flags, int interactive )
     dontflush = 0;
 
   /* -------------------------------------- */
+
+  donepackets = GetBufferCount( client, RC5_72, 1, &doneswucount );
 
   dofetch = doflush = 0;
   if (!dontfetch || !dontflush)
@@ -1246,6 +1317,7 @@ int BufferUpdate( Client *client, int req_flags, int interactive )
   if (CliClock(&tv) == 0) {
     if (!tv.tv_sec)
       tv.tv_sec++;
+    __count_sent( client, (u32)tv.tv_sec, donepackets, doneswucount );
     if (didfetch || didflush || didnews)
       client->last_buffupd_time = tv.tv_sec;
     else {

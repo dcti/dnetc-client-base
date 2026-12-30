@@ -207,7 +207,7 @@ unsigned int ClientGetInThreshold(Client *client,
 {
   TRACE_OUT((+1,"ClientGetInThreshold project=%d force=%d\n", contestid, force));
   // If inthreshold is == 0, then use time threshold.
-  // If inthreshold is == 0, AND time is 0, then use BUFTHRESHOLD_DEFAULT
+  // If inthreshold is == 0, AND time is 0, then use 6 hours of work or the default
   // If inthreshold > 0 AND time > 0, then use MAX(inthreshold, effective_workunits(time))
   unsigned int numcrunchers = 0; /* unknown */
   unsigned int bufthresh = 0; /* unknown */
@@ -272,6 +272,15 @@ unsigned int ClientGetInThreshold(Client *client,
       break;
     }
     bufthresh *= numcrunchers;
+    if (contestid == RC5_72)
+    {
+      // use the average rate, but not less than the default
+      unsigned int average = BufferGetAverageWork(client, numcrunchers);
+      if (average > bufthresh)
+      {
+        bufthresh = average;
+      }
+    }
     TRACE_OUT((0, "set default bufthresh = %d\n", bufthresh));
   }
   if (bufthresh < (numcrunchers * 100)) /* ensure at least 1.00 stats */
