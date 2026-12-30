@@ -2696,6 +2696,24 @@ unsigned int GetProcessorFrequency(int device)
       }
       fclose(cpuinfo);
     }
+  #elif (CLIENT_OS == OS_LINUX) || (CLIENT_OS == OS_ANDROID)
+    // highest maximum speed of all cores
+    for (int cpu = 0; ; cpu++)
+    {
+      char path[80];
+      sprintf(path, "/sys/devices/system/cpu/cpu%d", cpu);
+      if (access(path, F_OK) != 0)
+        break;
+      strcat(path, "/cpufreq/cpuinfo_max_freq");
+      FILE *file = fopen(path, "r");
+      if (file)
+      {
+        unsigned int khz = 0;
+        if (fscanf(file, "%u", &khz) == 1 && (khz + 500) / 1000 > freq)
+          freq = (khz + 500) / 1000;
+        fclose(file);
+      }
+    }
   #elif (CLIENT_OS == OS_OPENBSD)
     /* Untested, coped from bug #4363 */
     static int mib[2] = {CTL_HW, HW_CPUSPEED};
