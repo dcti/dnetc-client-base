@@ -499,10 +499,10 @@ struct optionstruct conf_options[CONF_OPTION_COUNT] = {
   "\n"
   "A value of 0 for the 'fetch setting' indicates that a time threshold\n"
   "should be used instead. If that too is unspecified, then the client will\n"
-  "use defaults.\n"
+  "buffer about six hours of work.\n"
   "\n"
   "* See also: '" ADDITIONAL_BUFFLEVEL_CHECK_OPTION_NAME "'\n"
-  ,CONF_MENU_BUFF,CONF_TYPE_IARRAY,NULL,NULL,1,0xffff,NULL,NULL
+  ,CONF_MENU_BUFF,CONF_TYPE_IARRAY,NULL,NULL,1,FETCH_THRESHOLD_MAX,NULL,NULL
 },
 { 
   CONF_THRESHOLDT              , /* CONF_MENU_BUFF */

@@ -944,7 +944,7 @@ static int __parse_argc_argv( int misc_call, int argc, const char *argv[],
             }  
             else if ((whichswitch & (1+2))!=0) /* workunit based threshold */
             {
-              if (n > 0xffff) /* something sane */
+              if (n > FETCH_THRESHOLD_MAX) /* something sane */
                 invalid_value = 1;
               else
               {  

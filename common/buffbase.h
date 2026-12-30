@@ -66,6 +66,9 @@ int BufferGetRecordInfo( const WorkRecord * data,
                          unsigned int *contest,
                          unsigned int *swucount );
 
+/* 6 hours of work in 1/100 stats units, 0 if the rate is not known yet */
+unsigned int BufferGetAverageWork(Client *client, unsigned int numcrunchers);
+
 int BufferInitialize(Client *client);
 int BufferDeinitialize(Client *client);
 
