@@ -120,6 +120,7 @@ enum AmdModel23 {
 };
 
 const char* x86GetVendorName(u32);
+const char* x86GetBrandName(void);
 u32         x86GetDetectedType(void);
 u32         x86GetFeatures(void);
 ui64        x86ReadTSC(void);
