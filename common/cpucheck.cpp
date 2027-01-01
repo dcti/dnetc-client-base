@@ -2437,12 +2437,102 @@ static inline long __GetRawProcessorID(int device, const char **cpuname)
 
 /* ---------------------------------------------------------------------- */
 
+#if (CLIENT_CPU == CPU_ARM) || (CLIENT_CPU == CPU_ARM64)
+//the maker is in the first 8 bits of the ID
+static const char *GetARMMakerName(unsigned int id)
+{
+  switch (id >> 24)
+  {
+    case 0x41: return "ARM processor";
+    case 0x42: return "Broadcom ARM processor";
+    case 0x43: return "Cavium ARM processor";
+    case 0x46: return "Fujitsu ARM processor";
+    case 0x48: return "HiSilicon ARM processor";
+    case 0x4e: return "NVIDIA ARM processor";
+    case 0x50: return "APM ARM processor";
+    case 0x51: return "Qualcomm ARM processor";
+    case 0x53: return "Samsung ARM processor";
+    case 0x56: return "Marvell ARM processor";
+    case 0x61: return "Apple ARM processor";
+    case 0x6d: return "Microsoft ARM processor";
+    case 0xc0: return "Ampere ARM processor";
+    default:   return "";
+  }
+}
+#endif
+
+//get the ID and the name to show to the user from what __GetRawProcessorID()
+//returned. The ID is 0 and the name is "" if there is none.
+static const char *GetProcessorNameAndID(long rawid, const char *cpuname, unsigned int *id)
+{
+  static char namebuf[400];
+  size_t len;
+
+  *id = 0;
+  if (cpuname == NULL)
+    cpuname = "";
+
+  #if (CLIENT_CPU == CPU_X86) || (CLIENT_CPU == CPU_AMD64)
+  const char *brandname = x86GetBrandName();
+  *id = x86GetDetectedType();
+  if (brandname && *brandname) /* prefer the CPU's own name */
+    cpuname = brandname;
+  else if (rawid == 0 || rawid == -1L) /* cpuname is only the ID */
+    cpuname = "";
+  #elif (CLIENT_CPU == CPU_ARM) || (CLIENT_CPU == CPU_ARM64) || \
+        (CLIENT_CPU == CPU_POWERPC) || (CLIENT_CPU == CPU_CELLBE)
+  if (rawid != -1L && rawid != -2L)
+    *id = (unsigned int)rawid;
+  #else /* the ID is only an internal number */
+  DNETC_UNUSED_PARAM(rawid);
+  #endif
+
+  strncpy( namebuf, cpuname, sizeof(namebuf) );
+  namebuf[sizeof(namebuf)-1] = '\0';
+
+  #if (CLIENT_CPU == CPU_ARM) || (CLIENT_CPU == CPU_ARM64)
+  char *p = strstr( namebuf, ",\nid 0x" ); /* not in our table */
+  if (p)
+  {
+    *id = (unsigned int)strtoul( p+7, NULL, 16 );
+    *p = '\0';
+    if (namebuf[0] == '\0')
+      strcpy( namebuf, GetARMMakerName(*id) );
+  }
+  #endif
+
+  len = strlen( namebuf );
+  if (len > 0 && namebuf[len-1] == ' ')
+    namebuf[len-1] = '\0';
+  return namebuf;
+}
+
+//log the name and the ID of the processor, whichever are available
+static void LogProcessorType(const char *apd, long rawid, const char *cpuname)
+{
+  unsigned int id;
+  const char *name = GetProcessorNameAndID(rawid, cpuname, &id);
+
+  if (*name && id != 0)
+    Log("%sfound:\n%s (tag: %08X)\n", apd, name, id);
+  else if (*name)
+    Log("%sfound:\n%s\n", apd, name);
+  else if (id != 0)
+    Log("%sfound:\ntag: %08X\n", apd, id);
+  else if (rawid == -1L)
+    Log("%sfound:\nunknown processor (identification failed)\n", apd);
+  else if (rawid == -2L)
+    Log("%sfound:\nunknown processor (identification not supported)\n", apd);
+  else
+    Log("%sfound:\nunknown processor\n", apd);
+}
+
 //get (simplified) cpu ident by hardware detection
 long GetProcessorType(int quietly, int device)
 {
   // only successful detection / detection of a new unknown cpu type gets logged to file
   long retval = -1L;
-  const char *apd = "Automatic processor type detection ";
+  const char *apd = "Automatic processor detection ";
   #if (CLIENT_CPU == CPU_ALPHA)   || (CLIENT_CPU == CPU_68K)   || \
       (CLIENT_CPU == CPU_POWERPC) || (CLIENT_CPU == CPU_POWER) || \
       (CLIENT_CPU == CPU_CELLBE)  || (CLIENT_CPU == CPU_X86)   || \
@@ -2459,28 +2549,12 @@ long GetProcessorType(int quietly, int device)
     DNETC_UNUSED_PARAM(device);
     long rawid = __GetRawProcessorID(&cpuname);
     #endif
-    if (rawid == -1L || rawid == -2L)
-    {
-      retval = -1L;  
-      if (!quietly)
-        Log("%s%s.\n", apd, ((rawid == -1L)?("failed"):("is not supported")));
-    }
-    else if (rawid == 0)
-    {
-      retval = -1L;  
-      if (!quietly)
-        Log("%sdid not\nrecognize the processor (tag: \"%s\")\n", apd, (cpuname?cpuname:"???") );
-    }
+    if (!quietly)
+      LogProcessorType(apd, rawid, cpuname);
+    if (rawid == -1L || rawid == -2L || rawid == 0)
+      retval = -1L;
     else 
     {
-      if (!quietly)
-      {
-        if (cpuname == NULL || *cpuname == '\0')
-          Log("%sdid not\nrecognize the processor (id: %ld)\n", apd, rawid );
-        else
-          Log("%sfound\na%s %s processor.\n",apd, 
-             ((strchr("aeiou8", tolower(*cpuname)))?("n"):("")), cpuname);
-      }
       retval = rawid; /* let selcore figure things out */
 
       /* simply too many core<->cpu combinations */
@@ -2493,7 +2567,7 @@ long GetProcessorType(int quietly, int device)
   #else
   {
     if (!quietly)
-      Log("%sis not supported.\n", apd );
+      LogProcessorType(apd, -2L, NULL);
   }
   #endif
   return retval;
@@ -2818,29 +2892,29 @@ void GetProcessorInformationStrings( int device, const char ** scpuid, const cha
   DNETC_UNUSED_PARAM(device);
   long rawid = __GetRawProcessorID(&cpuid_s);
   #endif
-  if (rawid == -1L || rawid == -2L)
-    cpuid_s = ((rawid==-1)?("?\n\t(identification failed)"):
-              ("none\n\t(client does not support identification)"));
-  else
   {
     static char namebuf[512];
-    if (cpuid_s == NULL) cpuid_s = "*unknown*";
-    if (*cpuid_s =='\0') cpuid_s = "???";
-  #if (CLIENT_CPU == CPU_ARM) || (CLIENT_CPU == CPU_ARM64)
-    namebuf[0] = '\0';
-    if (rawid != 0) /* if rawid == 0, then cpuid_s == "%lX" */
-      snprintf( namebuf, sizeof(namebuf), "%lX\n\tname: ", rawid );
-    strcat( namebuf, cpuid_s ); /* always valid */
-    #if (CLIENT_OS == OS_RISCOS && defined(HAVE_X86_CARD_SUPPORT))
+    unsigned int id;
+    const char *name = GetProcessorNameAndID(rawid, cpuid_s, &id);
+
+    if (*name == '\0')
+    {
+      name = "unknown";
+      if (rawid == -1L)
+        name = "unknown (identification failed)";
+      else if (rawid == -2L)
+        name = "unknown (identification not supported)";
+    }
+    if (id != 0)
+      snprintf( namebuf, sizeof(namebuf), "%08X\n\tname: %s", id, name );
+    else
+      snprintf( namebuf, sizeof(namebuf), "none\n\tname: %s", name );
+
+  #if (CLIENT_OS == OS_RISCOS && defined(HAVE_X86_CARD_SUPPORT))
     if (riscos_count_cpus() == 2)
       strcat(strcat(namebuf,"\n\t+ "),riscos_x86_determine_name());
-    #endif
   #elif (CLIENT_CPU == CPU_X86) || (CLIENT_CPU == CPU_AMD64)
     long features;
-    namebuf[0] = '\0';
-    if (rawid != 0) /* if rawid == 0, then cpuid_s == "%08x" */
-      sprintf( namebuf, "%08X\n\tname: ",(int)rawid);
-    strcat( namebuf, cpuid_s ); /* always valid */
 
     #define ADD_FEATURE_STRING(namebuf, char_count, featurebuf) \
       if ( (char_count + strlen(featurebuf)) >= 80 ) { \
@@ -2910,15 +2984,11 @@ void GetProcessorInformationStrings( int device, const char ** scpuid, const cha
       ADD_FEATURE_STRING(namebuf, char_count, "AVX512 ");
     }
 
-  #elif (CLIENT_CPU == CPU_POWERPC) || (CLIENT_CPU == CPU_CELLBE)
-    sprintf(namebuf, "%08lX\n\tname: %s", rawid, cpuid_s );
-  #else
-    sprintf(namebuf, "%ld\n\tname: %s", rawid, cpuid_s );
   #endif
     cpuid_s = ((const char *)(&namebuf[0]));
   }    
 #else    
-  cpuid_s = "none\n\t(client does not support identification)";
+  cpuid_s = "none\n\tname: unknown (identification not supported)";
 #endif
 
   #if defined(CLIENT_SUPPORTS_SMP)
