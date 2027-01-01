@@ -2444,18 +2444,18 @@ static const char *GetARMMakerName(unsigned int id)
   switch (id >> 24)
   {
     case 0x41: return "ARM processor";
-    case 0x42: return "Broadcom processor";
-    case 0x43: return "Cavium processor";
-    case 0x46: return "Fujitsu processor";
-    case 0x48: return "HiSilicon processor";
-    case 0x4e: return "NVIDIA processor";
-    case 0x50: return "APM processor";
-    case 0x51: return "Qualcomm processor";
-    case 0x53: return "Samsung processor";
-    case 0x56: return "Marvell processor";
-    case 0x61: return "Apple processor";
-    case 0x6d: return "Microsoft processor";
-    case 0xc0: return "Ampere processor";
+    case 0x42: return "Broadcom ARM processor";
+    case 0x43: return "Cavium ARM processor";
+    case 0x46: return "Fujitsu ARM processor";
+    case 0x48: return "HiSilicon ARM processor";
+    case 0x4e: return "NVIDIA ARM processor";
+    case 0x50: return "APM ARM processor";
+    case 0x51: return "Qualcomm ARM processor";
+    case 0x53: return "Samsung ARM processor";
+    case 0x56: return "Marvell ARM processor";
+    case 0x61: return "Apple ARM processor";
+    case 0x6d: return "Microsoft ARM processor";
+    case 0xc0: return "Ampere ARM processor";
     default:   return "";
   }
 }
