@@ -547,28 +547,31 @@ static unsigned int __IndividualProblemSave( Problem *thisprob,
                      ((resultcode==RESULT_NOTHING)?("NOTHING"):("FOUND")) );
             else if (finito) /* finished non-test packet */
             {
-              char *p = strrchr(info.sigbuf,':'); /* HACK! to supress too long */
-              if (p) *p = '\0';            /* crypto "Completed" lines */
               sprintf( dcountbuf, "%u.%02u stats units",
                                   info.swucount/100, info.swucount%100);
             }
             else if (info.c_permille > 0)
-              sprintf( dcountbuf, "%u.%u0%% done", info.c_permille/10, info.c_permille%10);
+              sprintf( dcountbuf, "%u.%u0%%", info.c_permille/10, info.c_permille%10);
             else
               strcat( dcountbuf, " done" );
 
-            //[....] RC5: Saved 12345678:ABCDEF00 4*2^28 (5.20% done)
+            //[....] RC5-72: Saved 12:34567890:ABCDEF00:4*2^32 (5.20%)
             //       1.23:45:67:89 - [987,654,321 keys/s]
             //[....] OGR: Saved 25/1-6-13-8-16-18 (12.34 Mnodes done)
             //       1.23:45:67:89 - [987,654,321 nodes/s]
-            //[....] RC5: Completed 68E0D85A:A0000000 4*2^28 (4.00 stats units)
+            //[....] RC5-72: Completed 12:34567890:ABCDEF00:4*2^32
             //       1.23:45:67:89 - [987,654,321 keys/s]
             //[....] OGR: Completed 22/1-3-5-7 (12.30 stats units)
             //       1.23:45:67:89 - [987,654,321 nodes/s]
             //[....] OGR: 25/1-2-4-5-8-10 [12,345,578,910 nodes]
-            Log("%s: %s %s (%s)\n%s - [%s/s]\n",
-              info_name, action_msg, info.sigbuf, dcountbuf,
-              CliGetTimeString( &tv, 2 ), info.rate.ratebuf );
+            if (finito && cont_i == RC5_72 && !info.is_test_packet)
+              Log("%s: %s %s\n%s - [%s/s]\n",
+                info_name, action_msg, info.sigbuf,
+                CliGetTimeString( &tv, 2 ), info.rate.ratebuf );
+            else
+              Log("%s: %s %s (%s)\n%s - [%s/s]\n",
+                info_name, action_msg, info.sigbuf, dcountbuf,
+                CliGetTimeString( &tv, 2 ), info.rate.ratebuf );
             if (finito && info.show_exact_iterations_done)
             {
               Log("%s: %s [%s]\n", info_name, info.sigbuf,
@@ -823,7 +826,7 @@ static unsigned int __IndividualProblemLoad( Problem *thisprob,
               extramsg="\nPacket was from a different user/core/client cpu/os/build.";
             else if (info.s_permille > 0 && info.s_permille < 1000)
             {
-              sprintf(perdone, " (%u.%u0%% done)", (info.s_permille/10), (info.s_permille%10));
+              sprintf(perdone, " (%u.%u0%%)", (info.s_permille/10), (info.s_permille%10));
               extramsg = perdone;
             }
             else if (info.dcounthi || info.dcountlo)
