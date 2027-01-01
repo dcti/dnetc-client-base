@@ -460,6 +460,18 @@ bool GetAppleComputeCapability(cl_device_id device, int &m_version)
         m_version = (int)parsed_val;
       //LogTo(LOGTO_FILE, "Parsed an Apple M%d from CL_DEVICE_NAME\n", m_version);
     }
+    // A18 = M4 generation, A19 = M5, A20 = M6
+    char *a_ptr = strstr(nameBuffer, "Apple A");
+    if (a_ptr != NULL)
+    {
+      long parsed_val = strtol(a_ptr + 7, NULL, 10);
+      if (parsed_val == 18)
+        m_version = 4;
+      else if (parsed_val == 19)
+        m_version = 5;
+      else if (parsed_val == 20)
+        m_version = 6;
+    }
   }
   return true; // Apple GPU; 0 = generation unknown
 }
