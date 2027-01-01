@@ -2532,7 +2532,7 @@ long GetProcessorType(int quietly, int device)
 {
   // only successful detection / detection of a new unknown cpu type gets logged to file
   long retval = -1L;
-  const char *apd = "Automatic processor type detection ";
+  const char *apd = "Automatic processor detection ";
   #if (CLIENT_CPU == CPU_ALPHA)   || (CLIENT_CPU == CPU_68K)   || \
       (CLIENT_CPU == CPU_POWERPC) || (CLIENT_CPU == CPU_POWER) || \
       (CLIENT_CPU == CPU_CELLBE)  || (CLIENT_CPU == CPU_X86)   || \
